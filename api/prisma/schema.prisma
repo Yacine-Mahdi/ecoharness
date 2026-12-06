@@ -24,7 +24,7 @@ model RouteLog {
   baselineEnergyWh Float
   baselineCarbonG  Float
   baselineWaterMl  Float
-  // TODO(omp): fill from CodeCarbon measurement on ml-service (see TASKS.md)
+  // Router overhead per request, measured with CodeCarbon on ml-service (artifacts/overhead.json)
   overheadCarbonG  Float?
   overheadEnergyWh Float?
 }
