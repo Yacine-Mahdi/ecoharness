@@ -59,6 +59,34 @@ Sources: `ml-service/artifacts/overhead.json`, `ml-service/artifacts/idle.json`,
 A carbon-only router (GAR) picks the same route in 21/21 cells on this data, so we do not claim to
 beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed under Related work.
 
+## Semantic cache (Redis, stretch goal)
+If almost the same prompt was routed before, the earlier answer is reused and **no model runs**: the saving
+is the routed model's whole footprint, from the dataset. No LLM and no downloaded embedding model:
+prompts are compared with character 3-5-gram hashing vectors (cosine), only within the same detected task,
+quality floor, latency limit and tools flag. A **content-word guard** also requires the same key words, so
+"sorts a linked list" never reuses "reverses a linked list". Requests with a file or an org budget are
+never cached. If Redis is down, routing carries on without the cache (tested: `tests/test_cache.py`).
+
+Measured on our own prompt set (`ml-service/eval/cache_prompts.json`: 72 team-written prompts in 40 intent
+groups, with look-alike "hard negatives"; synthetic, not real traffic). Threshold tuned on the dev half,
+reported on the test half, 20 random orders (`python -m ecoharness.cache_eval`, `artifacts/cache_eval.json`):
+
+| Test half (38 prompts, 47% repeat an earlier intent) | Hit rate | Wrong hits | Repeats caught |
+|---|---|---|---|
+| Cosine >= 0.79 + content-word guard (shipped) | 26.3% | 0% | 56% |
+| Cosine >= 0.79 alone | 44.2% | 24.4% | 71% |
+
+The guard halves the hits but removes every wrong reuse on this set. The hit rate depends on how often
+users repeat themselves, so it is **not** a forecast; no vendor figure is quoted.
+
+Cost: one lookup over a full partition (500 entries) + store = **0.000072 Wh, 0.000040 gCO2e** per request
+(`measure_cache_overhead.py`, CodeCarbon CPU estimate, TUN grid, 1,363 requests; water not measured), 22 ms.
+It is subtracted from every request that uses the cache, hit or miss. One hit on the average route saves
+2.70 Wh (mean EcoHarness route, `baselines.csv`), so the cache pays for itself above a 0.003% hit rate.
+Illustration only: at the test-set hit rate, the cache would save a further 0.71 Wh, 0.22 gCO2e and 2.7 mL
+per request on top of routing. The Redis container's idle footprint is not yet in `idle.json` (re-run
+`measure_idle.py`; it picks up every `ecoharness-*` container).
+
 ## Related work
 - **RouteLLM** (Ong et al., arXiv:2406.18665) routes between one strong and one weak model; up to 3.66x
   cost saving at 95% of GPT-4 quality on MT Bench, and its router adds at most 0.4% of GPT-4 generation cost.
@@ -147,6 +175,7 @@ cd ml-service && ./build_artifacts.sh ../data/master_environmental_dataset.csv
 | api | NestJS + Prisma + PostgreSQL | Typed modular REST API, Swagger, rate limiting, usage ledger with type-safe migrations |
 | ml-service | FastAPI (Python, uv) | ML lives in Python; FastAPI gives typed endpoints with little overhead; uv lockfile for reproducible builds |
 | db | PostgreSQL | Durable usage ledger (baseline vs actual footprint per request) and per-org budgets and shadow prices |
+| redis + semantic cache | Redis 7.2 (BSD-3), char n-gram cosine (scikit-learn HashingVectorizer) | In-memory store shared across restarts of ml-service; stateless hashing needs no training or download; optional, the router works without it |
 | org budgets | Primal-dual shadow price (GAR-PD idea) | Holds a monthly budget with one number per impact, updated in O(1) per request; no retraining, no LLM |
 
 ## Data notes

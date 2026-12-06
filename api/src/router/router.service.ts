@@ -29,6 +29,8 @@ export class RouterService {
   async route(dto: RouteRequestDto, log = true, simulated = false) {
     const { org_id, ...rest } = dto;
     const body: Omit<RouteRequestDto, 'org_id'> & { budget?: unknown } = { quality_retention: 0.9, has_tools: false, ...rest };
+    // Unlogged calls (landing example) and simulations never touch the semantic cache
+    if (!log || simulated) body.use_cache = false;
     let org = null as Awaited<ReturnType<PrismaService['org']['findUnique']>>;
     if (org_id) {
       org = await this.prisma.org.findUnique({ where: { id: org_id } });
@@ -81,12 +83,24 @@ export class RouterService {
         lambdaCarbon: r.budget?.lambda_carbon_used ?? null,
         lambdaWater: r.budget?.lambda_water_used ?? null,
         budgetReason: r.budget?.reason ?? null,
+        cacheHit: r.cache?.hit ?? false,
+        cacheSimilarity: r.cache?.similarity ?? null,
+        cacheOverheadEnergyWh: r.cache?.overhead?.energy_wh ?? null,
+        cacheOverheadCarbonG: r.cache?.overhead?.carbon_g ?? null,
         quality: r.route.quality,
         baselineQuality: r.baseline.quality,
         simulated,
       },
     });
     return r;
+  }
+
+  cacheStats() {
+    return this.ml('/cache/stats');
+  }
+
+  cacheClear() {
+    return this.ml('/cache', { method: 'DELETE' });
   }
 
   graph() {

@@ -1,0 +1,310 @@
+{
+  "threshold": 0.79,
+  "test_without_guard": {
+    "threshold": 0.79,
+    "hit_rate": 0.4421052631578947,
+    "wrong_hit_rate": 0.24404761904761904,
+    "recall": 0.7055555555555556,
+    "repeat_share": 0.47368421052631576
+  },
+  "dev": {
+    "threshold": 0.79,
+    "hit_rate": 0.2647058823529412,
+    "wrong_hit_rate": 0.0,
+    "recall": 0.6428571428571429,
+    "repeat_share": 0.4117647058823529
+  },
+  "test": {
+    "threshold": 0.79,
+    "hit_rate": 0.2631578947368421,
+    "wrong_hit_rate": 0.0,
+    "recall": 0.5555555555555556,
+    "repeat_share": 0.47368421052631576
+  },
+  "n_prompts": {
+    "dev": 34,
+    "test": 38
+  },
+  "n_groups": {
+    "dev": 20,
+    "test": 20
+  },
+  "seeds": 20,
+  "prompt_set": "eval/cache_prompts.json",
+  "note": "team-written synthetic prompts; hit rate depends on how often traffic repeats (repeat_share); not a forecast",
+  "test_curve": [
+    {
+      "threshold": 0.6,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.61,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.62,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.63,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.64,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.65,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.66,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.67,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.68,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.69,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.7,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.71,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.72,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.73,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.74,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.75,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.76,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.77,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.78,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.79,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.8,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.81,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.82,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.83,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.84,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.85,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.86,
+      "hit_rate": 0.2631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5555555555555556,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.87,
+      "hit_rate": 0.24605263157894736,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5194444444444445,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.88,
+      "hit_rate": 0.24605263157894736,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.5194444444444445,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.89,
+      "hit_rate": 0.16710526315789473,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.3527777777777778,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.9,
+      "hit_rate": 0.16710526315789473,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.3527777777777778,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.91,
+      "hit_rate": 0.13157894736842105,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.2777777777777778,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.92,
+      "hit_rate": 0.13157894736842105,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.2777777777777778,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.93,
+      "hit_rate": 0.13157894736842105,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.2777777777777778,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.94,
+      "hit_rate": 0.10526315789473684,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.2222222222222222,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.95,
+      "hit_rate": 0.10526315789473684,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.2222222222222222,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.96,
+      "hit_rate": 0.02631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.05555555555555555,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.97,
+      "hit_rate": 0.02631578947368421,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.05555555555555555,
+      "repeat_share": 0.47368421052631576
+    },
+    {
+      "threshold": 0.98,
+      "hit_rate": 0.0,
+      "wrong_hit_rate": 0.0,
+      "recall": 0.0,
+      "repeat_share": 0.47368421052631576
+    }
+  ]
+}

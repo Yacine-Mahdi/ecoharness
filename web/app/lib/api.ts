@@ -20,6 +20,12 @@ export type RouteRes = {
   pareto: Fp[];
   fallback_to_baseline: boolean;
   router_latency_ms: number;
+  cache?: null | {
+    enabled: boolean; hit: boolean; reason?: string | null; similarity?: number | null; threshold?: number | null;
+    entries?: number | null; matched_prompt?: string | null; answer?: string | null;
+    saved: Savings; overhead: Savings | null; overhead_measured: boolean;
+    net_savings_after_cache: Savings; net_savings_after_cache_vs_default?: Savings | null;
+  };
   context_gate: null | {
     decision: string; chunks_total: number; chunks_kept: number;
     input_tokens_before: number; input_tokens_saved: number; saved_pct: number;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { EstimateRequestDto, RouteRequestDto } from './route.dto';
 import { RouterService } from './router.service';
@@ -13,6 +13,17 @@ export class RouterController {
   // so page views do not inflate the dashboard's request count.
   route(@Body() dto: RouteRequestDto, @Query('log') log?: string) {
     return this.svc.route(dto, log !== 'false');
+  }
+
+  // Semantic cache: status, threshold and offline hit-rate evaluation; DELETE empties it (demo reset)
+  @Get('cache/stats')
+  cacheStats() {
+    return this.svc.cacheStats();
+  }
+
+  @Delete('cache')
+  cacheClear() {
+    return this.svc.cacheClear();
   }
 
   @Get('graph')

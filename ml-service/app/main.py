@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from ecoharness import budget as org_budget
 from ecoharness.context_gate import gate
+from ecoharness.semantic_cache import SemanticCache
 from ecoharness.signals import pre_route_signals
 
 ARTIFACTS = Path(os.getenv("ARTIFACTS_DIR", Path(__file__).parent.parent / "artifacts"))
@@ -33,6 +34,16 @@ GRAPH = json.loads((ARTIFACTS / "graph.json").read_text())
 _ov_path = ARTIFACTS / "overhead.json"
 OVERHEAD = json.loads(_ov_path.read_text()) if _ov_path.exists() else None
 META, ROUTES = TABLE["meta"], TABLE["table"]
+
+# Semantic cache (Redis). Threshold from cache_eval.py (tuned on the dev half of our prompt set);
+# CACHE_THRESHOLD overrides it. No REDIS_URL or Redis down -> routing without the cache, never an error.
+_ce_path = ARTIFACTS / "cache_eval.json"
+CACHE_EVAL = json.loads(_ce_path.read_text()) if _ce_path.exists() else None
+CACHE = SemanticCache(threshold=float(os.getenv("CACHE_THRESHOLD") or (CACHE_EVAL or {}).get("threshold", 0.79)))
+# Per-request footprint of a cache lookup + store, measured by measure_cache_overhead.py (CodeCarbon)
+_co_path = ARTIFACTS / "cache_overhead.json"
+CACHE_OVERHEAD = json.loads(_co_path.read_text()) if _co_path.exists() else None
+IMP = ("energy_wh", "carbon_g", "water_ml")
 
 # Footprint estimator for models NOT in the dataset (footprint_model.py, GroupKFold by model).
 _est_path = Path(__file__).parent.parent / "ecoharness" / "models" / "footprint_est.joblib"
@@ -50,6 +61,7 @@ class RouteRequest(BaseModel):
     has_tools: bool = False
     context: str | None = Field(None, description="attached file text; off-topic parts are dropped before any LLM call")
     budget: "BudgetIn | None" = Field(None, description="org budget state (from the api ledger); enables shadow-price routing")
+    use_cache: bool = Field(True, description="look up / store this prompt in the semantic cache (if Redis is up)")
 
 
 class BudgetIn(BaseModel):
@@ -81,7 +93,8 @@ def _snap_ttft(t: float | None):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "baseline": META["baseline"], "default_baseline": META.get("default"), "entries": len(ROUTES)}
+    return {"status": "ok", "baseline": META["baseline"], "default_baseline": META.get("default"),
+            "entries": len(ROUTES), "cache": CACHE.status()}
 
 
 @app.post("/route")
@@ -99,6 +112,14 @@ def route(req: RouteRequest):
     if entry is None:
         raise HTTPException(500, f"no table entry for {key}")
     r, b = entry["route"], entry["baseline"]
+    # Semantic cache: only plain prompts (no file, no org budget), partitioned by task + constraints
+    cache = None
+    partition = f"{sig['task']}|{key.split('|', 2)[2]}|tools={req.has_tools}"
+    if req.use_cache and not req.context and not req.budget:
+        cache = CACHE.lookup(partition, req.prompt)
+        if cache["hit"]:
+            # Reuse the cached decision; the client serves the cached answer, so no LLM call happens.
+            r = cache["entry"]["payload"]["route"]
     budget_out = None
     if req.budget:
         # Org budget (GAR-PD shadow price): trade quality against carbon/water on the feasible frontier.
@@ -117,6 +138,29 @@ def route(req: RouteRequest):
     d = entry.get("default")
     gross_d = {k: d[k] - r[k] for k in savings} if d else None
     net_d = ({k: gross_d[k] - OVERHEAD[k] for k in gross_d} if OVERHEAD else gross_d) if gross_d else None
+    cache_out = None
+    if cache is not None:
+        hit = cache["hit"]
+        cov = {k: (CACHE_OVERHEAD or {}).get(k, 0.0) for k in IMP} if cache["enabled"] else {k: 0.0 for k in IMP}
+        llm = {k: (0.0 if hit else r[k]) for k in IMP}  # footprint of the LLM call after the cache
+        after = {k: b[k] - llm[k] - (OVERHEAD[k] if OVERHEAD else 0.0) - cov[k] for k in IMP}
+        after_d = {k: d[k] - llm[k] - (OVERHEAD[k] if OVERHEAD else 0.0) - cov[k] for k in IMP} if d else None
+        cache_out = {
+            "enabled": cache["enabled"], "hit": hit, "reason": cache.get("reason"),
+            "similarity": cache.get("similarity"), "threshold": cache.get("threshold"),
+            "entries": cache.get("entries"), "partition": partition,
+            "matched_prompt": cache["entry"]["prompt"] if hit else None,
+            "entry_id": cache["entry"]["id"] if hit else None,
+            "answer": cache["entry"].get("answer") if hit else None,
+            # The LLM call skipped on a hit: the routed model's whole footprint (from the dataset)
+            "saved": {k: (r[k] if hit else 0.0) for k in IMP},
+            "overhead": cov if cache["enabled"] else None,
+            "overhead_measured": CACHE_OVERHEAD is not None,
+            "net_savings_after_cache": after,
+            "net_savings_after_cache_vs_default": after_d,
+        }
+        if cache["enabled"] and not hit:
+            cache_out["entry_id"] = CACHE.store(partition, req.prompt, {"route": r, "key": key})
     return {
         "signals": sig,
         "key": key,
@@ -133,8 +177,33 @@ def route(req: RouteRequest):
         "pareto": entry["pareto"],
         "context_gate": ctx,
         "budget": budget_out,
+        "cache": cache_out,
         "router_latency_ms": round((time.perf_counter() - t0) * 1000, 3),
     }
+
+
+class CacheAnswer(BaseModel):
+    partition: str
+    entry_id: str
+    answer: str = Field(..., min_length=1)
+
+
+@app.post("/cache/answer")
+def cache_answer(req: CacheAnswer):
+    """Attach the LLM answer the client got for a cache entry (returned as cache.entry_id on a miss)."""
+    return {"stored": CACHE.set_answer(req.partition, req.entry_id, req.answer)}
+
+
+@app.get("/cache/stats")
+def cache_stats():
+    """Cache status, threshold and the offline evaluation on our own prompt set (cache_eval.json)."""
+    ev = {k: v for k, v in (CACHE_EVAL or {}).items() if k != "test_curve"} or None
+    return {"status": CACHE.status(), "evaluation": ev, "overhead": CACHE_OVERHEAD}
+
+
+@app.delete("/cache")
+def cache_clear():
+    return {"deleted_keys": CACHE.clear()}
 
 
 @app.get("/graph")

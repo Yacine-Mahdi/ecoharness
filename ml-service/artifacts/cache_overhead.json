@@ -1,0 +1,10 @@
+{
+  "energy_wh": 7.207986698280129e-05,
+  "carbon_g": 4.0385628671793735e-05,
+  "water_ml": 0.0,
+  "n_requests": 1363,
+  "entries_scanned": 500,
+  "duration_s": 30.02,
+  "latency_ms_mean": 22.027,
+  "method": "CodeCarbon OfflineEmissionsTracker, CPU/RAM power model (estimate), TUN grid; lookup over a full partition + store"
+}
