@@ -12,6 +12,12 @@ type Totals = {
   energyWh: number | null; carbonG: number | null; waterMl: number | null;
   baselineEnergyWh: number | null; baselineCarbonG: number | null; baselineWaterMl: number | null;
   overheadEnergyWh: number | null; overheadCarbonG: number | null;
+  vs_default?: {
+    requests: number;
+    energyWh: number | null; carbonG: number | null; waterMl: number | null;
+    defaultEnergyWh: number | null; defaultCarbonG: number | null; defaultWaterMl: number | null;
+    overheadEnergyWh: number | null; overheadCarbonG: number | null;
+  };
 };
 
 export default function Dashboard() {
@@ -23,6 +29,16 @@ export default function Dashboard() {
     ['Electricity', 'Wh', t.baselineEnergyWh, t.energyWh, t.overheadEnergyWh, 2],
     ['Carbon', 'gCO2e', t.baselineCarbonG, t.carbonG, t.overheadCarbonG, 2],
     ['Water', 'mL', t.baselineWaterMl, t.waterMl, null, 1],
+  ] as const).map(([label, unit, base, routed, ov, d]) => {
+    const b = base ?? 0, r = routed ?? 0, o = ov ?? 0;
+    const net = b - r - o;
+    return { label, unit, b, r, o, ov, d, net, pct: b > 0 ? (net / b) * 100 : 0 };
+  }) : [];
+  const vd = t?.vs_default;
+  const rowsD = vd && vd.requests > 0 ? ([
+    ['Electricity', 'Wh', vd.defaultEnergyWh, vd.energyWh, vd.overheadEnergyWh, 2],
+    ['Carbon', 'gCO2e', vd.defaultCarbonG, vd.carbonG, vd.overheadCarbonG, 2],
+    ['Water', 'mL', vd.defaultWaterMl, vd.waterMl, null, 1],
   ] as const).map(([label, unit, base, routed, ov, d]) => {
     const b = base ?? 0, r = routed ?? 0, o = ov ?? 0;
     const net = b - r - o;
@@ -77,6 +93,25 @@ export default function Dashboard() {
               (an estimate from CPU and memory power, Tunisian grid). CodeCarbon has no water figure, so the water saving does not subtract it.
             </p>
           </div>
+          {vd && rowsD.length > 0 && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3>Same requests against the <Term k="popularDefault">popular default</Term>: GPT-5 (medium)</h3>
+              <p className="tiny">A fairer comparison than GPT-5 (high), so the savings are smaller. Covers the {vd.requests} requests logged since this comparison was added.</p>
+              <div className="table-wrap">
+                <table className="t">
+                  <thead><tr><th>Impact</th><th className="num">With GPT-5 (medium)</th><th className="num">With EcoHarness</th><th className="num">Saved</th><th className="num">Saved %</th></tr></thead>
+                  <tbody>
+                    {rowsD.map((x) => (
+                      <tr key={x.label}>
+                        <td>{x.label} ({x.unit})</td><td className="num">{fmt(x.b, x.d)}</td><td className="num">{fmt(x.r, x.d)}</td>
+                        <td className="num"><b>{fmt(x.net, x.d)}</b></td><td className="num">{fmt(x.pct)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
     </main>

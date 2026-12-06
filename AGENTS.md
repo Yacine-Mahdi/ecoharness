@@ -7,6 +7,10 @@ Deadline: submission Sunday 6 Dec 08:00 (Africa/Tunis). A working `docker compos
 A pre-route, sustainability-aware LLM router. Before any LLM is called, it picks the model, reasoning
 effort and host that minimise energy, carbon and water, subject to a quality floor and a TTFT limit,
 and reports savings against a fixed baseline: GPT-5 (high), the most capable model in the dataset.
+A second baseline, the popular default `GPT-5 (medium)` (the GPT-5 API's default reasoning effort,
+`DEFAULT_ROUTE` in `router_core.py`), is reported next to it: route table `default`, API
+`default_baseline` / `net_savings_vs_default`, ledger `default*` columns. Savings vs it can be negative
+(8 fallback entries keep GPT-5 high); report that, never hide it.
 "ML predicts, the graph decides": small models predict task and output length; a constrained search
 over the dataset decides. The search is precomputed into `ml-service/artifacts/route_table.json`.
 
@@ -16,7 +20,7 @@ ml-service/            FastAPI, Python 3.12, uv
   ecoharness/          clean.py, router_core.py, build_table.py, signals.py, train_signals.py
   ecoharness/context_gate.py  drops off-topic parts of an attached file (TF-IDF, no LLM)
   ecoharness/budget.py        org budgets: shadow-price pick over feasible Pareto routes + dual update (GAR-PD idea)
-  ecoharness/evaluate.py      baselines (random feasible, GAR, oracle footprint) + PGR/APGR curve
+  ecoharness/evaluate.py      baselines (popular default, random feasible, GAR, oracle footprint) + PGR/APGR curve
   app/main.py          /health, /route (optional `context` = file text), /graph, /summary, /estimate, /estimate/options
   artifacts/           route_table.json, graph.json, comparison.csv, summary.csv (committed, prebuilt)
   build_artifacts.sh   rebuild artifacts from data/master_environmental_dataset.csv
@@ -124,5 +128,5 @@ routing: the dataset has one constant factor per host, no hourly grid data. Cite
 Known limit: the price update is a read-then-write, so concurrent requests of one org can race (fine for the demo).
 
 ## Where things stand
-Done: data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
+Done: second baseline (popular default GPT-5 medium) in evaluation, API, ledger and UI, data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
 Open: see `TASKS.md` (clean-cache `docker compose up` check, demo video, slides).

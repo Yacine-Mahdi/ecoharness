@@ -67,3 +67,14 @@ def test_estimate_flags_out_of_range_and_rejects_unknown_host():
     r = client.post("/estimate", json={**EXAMPLE, "tokens_per_s": 5000}).json()
     assert "tokens_per_s" in r["outside_training_range"]
     assert client.post("/estimate", json={**EXAMPLE, "host": "Nowhere"}).status_code == 422
+
+
+def test_second_baseline_popular_default():
+    r = client.post("/route", json={"prompt": "Write a Python function that reverses a linked list"}).json()
+    d = r["default_baseline"]
+    assert d["route_id"] == "GPT-5 (medium)"
+    # gross vs default = default footprint - routed footprint (taken from the dataset, never hardcoded)
+    for k in ("energy_wh", "carbon_g", "water_ml"):
+        assert abs(r["gross_savings_vs_default"][k] - (d[k] - r["route"][k])) < 1e-9
+    # the popular default sits between the routed model and GPT-5 (high) for a coding prompt
+    assert r["route"]["energy_wh"] <= d["energy_wh"] <= r["baseline"]["energy_wh"]

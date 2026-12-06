@@ -12,6 +12,8 @@ const METRICS = [
 export default function Waterfall({ res }: { res: RouteRes }) {
   const net = res.net_savings ?? res.gross_savings;
   const ov = res.overhead;
+  const dflt = res.default_baseline;
+  const netD = res.net_savings_vs_default ?? res.gross_savings_vs_default;
   return (
     <div className="card">
       <h3>What this request saves compared with GPT-5 (high)</h3>
@@ -30,6 +32,14 @@ export default function Waterfall({ res }: { res: RouteRes }) {
               <div className="bar" style={{ width: w(r), background: 'var(--routed)' }} title={`routed ${r} ${unit}`} />
               {ov && o > 0 && <div className="bar" style={{ width: w(o), minWidth: 3, background: 'var(--overhead)' }} title={`router overhead ${o} ${unit}`} />}
             </div>
+            {dflt && netD && (
+              <div className="tiny" style={{ marginTop: 4 }}>
+                vs <Term k="popularDefault">popular default, {dflt.route_id}</Term>: {fmt(dflt[k], d)} {unit},{' '}
+                {netD[k] >= 0
+                  ? <b>−{fmt(netD[k], d)} {unit} ({dflt[k] > 0 ? fmt((netD[k] / dflt[k]) * 100) : '0'}% less)</b>
+                  : <b>+{fmt(-netD[k], d)} {unit} more (the quality floor needs a stronger model)</b>}
+              </div>
+            )}
           </div>
         );
       })}

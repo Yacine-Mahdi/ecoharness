@@ -21,6 +21,24 @@ decision. The search is precomputed offline into a lookup table, so the router n
 | EcoHarness | 87.0% | 88.3% | 89.3% | 95% |
 | Oracle footprint (means known exactly) | 87.1% | 88.3% | 89.3% | 95% |
 
+### Second baseline: a popular default (GPT-5 medium)
+GPT-5 (high) is the strongest case for savings. A fairer comparison is what most apps actually run:
+**GPT-5 at medium reasoning effort**, which is what you get when you call the GPT-5 API without setting
+`reasoning_effort` (OpenAI documents `medium` as the default:
+[reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)). It is in the latest snapshot
+(route `GPT-5 (medium)`, Azure). The quality floor stays relative to GPT-5 (high).
+
+| vs GPT-5 (medium), 90% floor, mean of 21 cells | Energy | Carbon | Water | Quality vs default |
+|---|---|---|---|---|
+| EcoHarness, gross | -76.3% (8.44 Wh/query) | -78.6% (2.96 gCO2e) | -80.3% (41.2 mL) | 100.0% |
+| Router overhead + idle (as above) | 0.0046 Wh | 0.0026 g | not measured | |
+| **EcoHarness, net** | **8.44 Wh** | **2.96 gCO2e** | 41.2 mL gross | |
+
+Savings are about half of those vs GPT-5 (high) in absolute terms. In 8 of the 189 table entries
+(math and long-context at a 95% floor with a TTFT limit) no lighter route meets the floor, the router keeps
+GPT-5 (high), and it uses **more** than the default: the API returns a negative `net_savings_vs_default`
+and the UI says so. Sources: `summary.csv` (`*_vs_default`), `baselines.csv` (`*_reduction_vs_default_pct`).
+
 Quality-gap recovered (PGR, adapted from RouteLLM): APGR = 0.94 for EcoHarness vs 0.50 for a random
 weak/strong mix. At a 90% floor the router recovers 90% of the quality gap for 13% of the baseline's energy
 (`ml-service/artifacts/pgr_curve.csv`).

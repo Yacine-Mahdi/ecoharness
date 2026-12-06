@@ -115,7 +115,7 @@ export default function Playground() {
                   <table className="t">
                     <thead><tr><th></th><th>Model</th><th>Thinking effort</th><th>Cloud</th><th className="num">Quality</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Wait (s)</th></tr></thead>
                     <tbody>
-                      {[['Baseline', res.baseline, false], ['EcoHarness', res.route, true]].map(([l, f, hl]) => {
+                      {([['Baseline', res.baseline, false], ...(res.default_baseline ? [['Popular default', res.default_baseline, false]] : []), ['EcoHarness', res.route, true]] as [string, Fp, boolean][]).map(([l, f, hl]) => {
                         const x = f as Fp;
                         return (
                           <tr key={l as string} className={hl ? 'hl' : ''}>

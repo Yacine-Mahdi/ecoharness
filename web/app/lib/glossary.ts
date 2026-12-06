@@ -5,6 +5,7 @@ export const GLOSSARY = {
   gco2e: 'Grams of CO₂-equivalent: the greenhouse gas released to produce that electricity, from the data centre’s local power grid.',
   ml: 'Millilitres of water used to cool the data centre and to generate its electricity.',
   baseline: 'What you would use without EcoHarness: GPT-5 at high reasoning effort, the most capable model in the dataset. Every saving is measured against it.',
+  popularDefault: 'A second, fairer comparison: GPT-5 at medium reasoning effort, which is what an app gets when it calls GPT-5 without changing any setting (OpenAI’s default effort is medium). Savings against it are smaller than against GPT-5 (high), and can be negative when the minimum quality forces a stronger model.',
   qualityFloor: 'Minimum answer quality, as a share of the baseline’s score on a benchmark for this kind of task. 90% means “at least 90% as good as GPT-5 (high)”.',
   ttft: 'Time before the answer starts: how long until the model sends its first word. A limit rules out slow models.',
   route: 'One way to answer a request: a model, at a reasoning effort, on a host (the cloud that runs it).',

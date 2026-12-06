@@ -29,3 +29,7 @@ Figures below were checked against the papers (6 Dec 2026). Quote them with thei
 4. **Jegham et al.** Source methodology of the footprint numbers in `master_environmental_dataset.csv`.
 
 5. **CodeCarbon.** Courty et al. Used to measure router overhead (CPU/RAM power model: an estimate).
+
+6. **OpenAI reasoning guide** (https://developers.openai.com/api/docs/guides/reasoning). Documents
+   `medium` as the default `reasoning_effort` for GPT-5. Used only to justify the second baseline,
+   GPT-5 (medium), as the "popular default"; all its footprint and quality figures come from the dataset.
