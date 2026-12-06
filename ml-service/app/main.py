@@ -22,6 +22,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from ecoharness import budget as org_budget
+from ecoharness import grid_sim
 from ecoharness.context_gate import gate
 from ecoharness.semantic_cache import SemanticCache
 from ecoharness.signals import pre_route_signals
@@ -180,6 +181,27 @@ def route(req: RouteRequest):
         "cache": cache_out,
         "router_latency_ms": round((time.perf_counter() - t0) * 1000, 3),
     }
+
+
+class PerspectiveRequest(BaseModel):
+    prompt: str = Field(..., min_length=1)
+    quality_retention: float = Field(0.9, ge=0.5, le=1.0)
+    max_ttft_s: float | None = None
+    has_tools: bool = False
+    start_hour: int = Field(12, ge=0, le=23, description="hour the request arrives (0-23)")
+    max_delay_h: int = Field(6, ge=0, le=23, description="how many hours the request may wait")
+
+
+@app.post("/perspective")
+def perspective(req: PerspectiveRequest):
+    """Planned extension, SIMULATED grid profiles: best host + hour by carbon. Read-only: no cache,
+    no ledger, no change to /route or any reported saving."""
+    sig = pre_route_signals(req.prompt, req.has_tools)
+    key = f"{sig['task']}|{sig['output']['category']}|{_snap_retention(req.quality_retention)}|{_snap_ttft(req.max_ttft_s)}"
+    entry = ROUTES.get(key)
+    if entry is None:
+        raise HTTPException(500, f"no table entry for {key}")
+    return {"key": key, "task": sig["task"], **grid_sim.plan(entry, req.start_hour, req.max_delay_h)}
 
 
 class CacheAnswer(BaseModel):

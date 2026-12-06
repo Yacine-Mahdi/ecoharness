@@ -125,6 +125,24 @@ One demo run (150 gCO2e and 2,200 mL for 100 expected requests, then 20 more): 1
 over 120 requests, vs 752.2 gCO2e and 10,217 mL on the baseline. Mean quality kept: 97% of the baseline.
 The first 100 requests stayed under budget; the last 20 ran on the budget guard.
 
+## Future work: renewable-aware routing (Perspective demo, simulated data)
+
+**Simulated grid profiles, not measured data; shows the planned extension.** The dataset has one carbon
+factor (CIF) per host and no hourly or renewable data, so the router does not do this today and no reported
+figure uses it. The `/perspective/` page shows the mechanism we would ship with real hourly grid data:
+
+1. Give each host's region a 24 h carbon-intensity curve. In the demo the *shape* is made up (solar-heavy:
+   clean at midday; wind-heavy: clean at night; gas or coal: nearly flat), and each curve is rescaled so its
+   daily mean equals the host's real dataset CIF (`ml-service/ecoharness/grid_sim.py`).
+2. Keep the router's decision set: the chosen route and the Pareto routes that already meet the quality
+   floor and TTFT limit. Energy per request is the dataset value.
+3. Pick the (route, hour) that minimises `energy_wh x intensity(host, hour)` within the time the request may
+   wait (`POST /perspective`, read-only: no cache, no ledger, no change to `/route` or the savings).
+
+To make it real: replace the simulated shapes with hourly intensity per data-centre region from a grid-data
+API, and add that source with its licence to `DATA_SOURCES.md`. Limit: the host is fixed per model in the
+dataset, so "move to a cleaner cloud" means "pick another feasible model on that cloud".
+
 ## Status of the ML signals
 - Task detection in the running service: the shipped TF-IDF + logistic-regression classifier
   (`ml-service/ecoharness/models/task_clf.joblib`), trained on Dolly-15k, GSM8K and MBPP. Macro-F1 is

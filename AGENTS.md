@@ -23,8 +23,9 @@ ml-service/            FastAPI, Python 3.12, uv
   ecoharness/semantic_cache.py  Redis semantic cache: char n-gram cosine + content-word guard; no Redis -> runs without it
   ecoharness/cache_eval.py      hit rate / wrong-hit rate on eval/cache_prompts.json -> artifacts/cache_eval.json (sets threshold)
   measure_cache_overhead.py     CodeCarbon cost of one lookup + store -> artifacts/cache_overhead.json
+  ecoharness/grid_sim.py      Perspective demo: SIMULATED 24 h grid shapes anchored to dataset CIF (not used by /route)
   ecoharness/evaluate.py      baselines (popular default, random feasible, GAR, oracle footprint) + PGR/APGR curve
-  app/main.py          /health, /route (optional `context` = file text), /graph, /summary, /estimate, /estimate/options
+  app/main.py          /health, /route (optional `context` = file text), /graph, /summary, /estimate, /estimate/options, /perspective (simulated grid demo)
   artifacts/           route_table.json, graph.json, comparison.csv, summary.csv (committed, prebuilt)
   build_artifacts.sh   rebuild artifacts from data/master_environmental_dataset.csv
   tests/               pytest
@@ -139,6 +140,13 @@ Budget guard: when the pick could overrun what is left, take the greenest feasib
 Without `org_id` routing is unchanged. Do not describe it as carbon-aware scheduling or renewable-aware
 routing: the dataset has one constant factor per host, no hourly grid data. Cite GAR-PD as the idea.
 Known limit: the price update is a read-then-write, so concurrent requests of one org can race (fine for the demo).
+
+## Perspective demo (simulated grid, planned extension)
+`POST /perspective` (ml-service, proxied by the api) and the `/perspective/` page: `grid_sim.py` gives each host a
+made-up 24 h intensity shape scaled so its daily mean equals the route's own dataset CIF (`carbon_g / energy_wh`),
+then picks the (feasible route, hour) with the least carbon within `max_delay_h`. Every response carries
+`simulated: true` and the disclaimer. Never feed it into `/route`, savings, the ledger, the dashboard or any
+reported figure; always call it simulated in the UI, README and slides.
 
 ## Where things stand
 Done: semantic cache (Redis, measured hit rate and overhead), second baseline (popular default GPT-5 medium) in evaluation, API, ledger and UI, data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
