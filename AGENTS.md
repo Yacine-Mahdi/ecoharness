@@ -15,6 +15,7 @@ over the dataset decides. The search is precomputed into `ml-service/artifacts/r
 ml-service/            FastAPI, Python 3.12, uv
   ecoharness/          clean.py, router_core.py, build_table.py, signals.py, train_signals.py
   ecoharness/context_gate.py  drops off-topic parts of an attached file (TF-IDF, no LLM)
+  ecoharness/budget.py        org budgets: shadow-price pick over feasible Pareto routes + dual update (GAR-PD idea)
   ecoharness/evaluate.py      baselines (random feasible, GAR, oracle footprint) + PGR/APGR curve
   app/main.py          /health, /route (optional `context` = file text), /graph, /summary
   artifacts/           route_table.json, graph.json, comparison.csv, summary.csv (committed, prebuilt)
@@ -22,8 +23,9 @@ ml-service/            FastAPI, Python 3.12, uv
   tests/               pytest
 api/                   NestJS 11 + Prisma 6 + PostgreSQL, pnpm
   src/router/          POST /route, GET /graph, GET /summary (proxies ml-service, writes RouteLog)
-  src/usage/           GET /usage/totals (ledger aggregates)
-  prisma/schema.prisma RouteLog model
+  src/usage/           GET /usage/totals (ledger aggregates, simulated rows excluded)
+  src/budget/          POST /orgs, GET /orgs/:id, POST /orgs/:id/simulate, POST /orgs/:id/reset
+  prisma/schema.prisma RouteLog, Org models
 web/                   Next.js 16 static export (output: 'export'), served by nginx. UI only.
 data/                  master_environmental_dataset.csv (72 MB, committed; source of every number)
 docs/EDA_FINDINGS.md   data findings and offline results
@@ -104,6 +106,15 @@ the file can drop a relevant file); threshold is untuned. Input-token savings ar
 only: the dataset has no per-input-token energy, so do not convert them to Wh/gCO2e/mL without a cited
 source added to DATA_SOURCES.md. This is the brief's "context compression" stretch goal, kept minimal.
 
+## Organisation budgets
+`POST /route` with `org_id`: the api reads the org's budget, shadow prices and this month's spend from the
+ledger and sends them as `budget` to ml-service. `budget.py` picks from the entry's feasible Pareto routes
+(quality floor and TTFT stay hard), returns the next shadow prices, and the api stores them on `Org`.
+Budget guard: when the pick could overrun what is left, take the greenest feasible route (never refuse).
+Without `org_id` routing is unchanged. Do not describe it as carbon-aware scheduling or renewable-aware
+routing: the dataset has one constant factor per host, no hourly grid data. Cite GAR-PD as the idea.
+Known limit: the price update is a read-then-write, so concurrent requests of one org can race (fine for the demo).
+
 ## Where things stand
-Done: data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
+Done: data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
 Open: see `TASKS.md` (clean-cache `docker compose up` check, demo video, slides).

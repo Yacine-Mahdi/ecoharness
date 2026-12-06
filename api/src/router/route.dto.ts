@@ -22,4 +22,8 @@ export class RouteRequestDto {
   @ApiPropertyOptional({ description: 'Attached file text. Off-topic parts are dropped before any LLM call.' })
   @IsOptional() @IsString()
   context?: string;
+
+  @ApiPropertyOptional({ description: 'Organisation id: route under its monthly carbon/water budget (shadow price)' })
+  @IsOptional() @IsString()
+  org_id?: string;
 }

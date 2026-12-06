@@ -49,8 +49,33 @@ beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed 
   gaining 3.3% quality, and finds a reasoning-distilled model costs 35% more from ~3x more output tokens.
   This supports routing reasoning effort and output length.
 - **GAR** (Sheshanarayana et al., arXiv:2605.11603): carbon-only routing; our reimplemented baseline.
+  Its GAR-PD variant holds a carbon budget with a primal-dual shadow price; our org budgets build on that idea
+  (see "Organisation budgets").
 - EcoHarness adds: 61 commercial routes, reasoning effort and host as routing dimensions, energy + carbon +
   water, uncertainty-aware routing, an explainable decision graph. Full citations: `REFERENCES.md`.
+
+## Organisation budgets (shadow price, after GAR-PD)
+An organisation sets a monthly carbon budget (gCO2e), a water budget (mL) and the requests it expects
+in the month N. Each request then takes the best quality the budget can afford:
+- Candidates are the table entry's feasible Pareto routes, so the quality floor and TTFT limit stay hard.
+- The router minimises `-q/q_base + lambda_c * c/c_base + lambda_w * w/w_base` (c, w = mean + 1 std).
+  lambda = 0: budget not binding, highest-quality route on the frontier. Large lambda: the lowest-footprint route.
+- After each request: `lambda <- max(0, lambda + eta * (spend - B/N) / (B/N))`. lambda rises while the org
+  spends faster than its pace and falls when it spends slower (eta = 0.5 by default).
+- Budget guard: if the pick could overrun what is left of the month's budget, the router takes the greenest
+  feasible route. It never refuses a request, so spend can still pass 100% when even the greenest routes cost
+  more than what is left. The page shows that in red.
+- State lives in the NestJS ledger (`Org` table, `RouteLog.orgId`, spend per calendar month, UTC); the
+  decision runs in ml-service (`ecoharness/budget.py`, a loop over at most 8 routes, no LLM, no search).
+- Budgets, N and eta are policy inputs, not data. Every footprint and quality figure still comes from the dataset.
+- Demo: `/budget/` creates an org, simulates requests from a fixed prompt mix (rows flagged `simulated`, kept
+  out of the dashboard totals) and shows the gauges, the shadow prices and carbon per request.
+- API: `POST /orgs`, `GET /orgs/:id`, `POST /orgs/:id/simulate {n}`, `POST /orgs/:id/reset`, and
+  `POST /route` with `org_id`.
+
+One demo run (150 gCO2e and 2,200 mL for 100 expected requests, then 20 more): 161.6 gCO2e and 2,167 mL
+over 120 requests, vs 752.2 gCO2e and 10,217 mL on the baseline. Mean quality kept: 97% of the baseline.
+The first 100 requests stayed under budget; the last 20 ran on the budget guard.
 
 ## Status of the ML signals
 - Task detection in the running service: the shipped TF-IDF + logistic-regression classifier
@@ -68,7 +93,9 @@ beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed 
 |---|---|---|
 | ![Landing](docs/img/landing.png) | ![Playground](docs/img/playground.png) | ![Evaluation](docs/img/evaluation.png) |
 
-Pages: `/` (product page), `/playground/` (route a prompt), `/dashboard/` (usage ledger), `/evaluation/` (offline results).
+Organisation budget (`/budget/`): ![Budget](docs/img/budget.png)
+
+Pages: `/` (product page), `/playground/` (route a prompt), `/dashboard/` (usage ledger), `/budget/` (org carbon/water budget), `/evaluation/` (offline results).
 Every number on every page comes from the API, which reads the dataset.
 
 ## Demo and slides
@@ -95,7 +122,8 @@ cd ml-service && ./build_artifacts.sh ../data/master_environmental_dataset.csv
 | web | Next.js static export + nginx | UI only; static files keep the container's idle footprint tiny |
 | api | NestJS + Prisma + PostgreSQL | Typed modular REST API, Swagger, rate limiting, usage ledger with type-safe migrations |
 | ml-service | FastAPI (Python, uv) | ML lives in Python; FastAPI gives typed endpoints with little overhead; uv lockfile for reproducible builds |
-| db | PostgreSQL | Durable usage ledger (baseline vs actual footprint per request) |
+| db | PostgreSQL | Durable usage ledger (baseline vs actual footprint per request) and per-org budgets and shadow prices |
+| org budgets | Primal-dual shadow price (GAR-PD idea) | Holds a monthly budget with one number per impact, updated in O(1) per request; no retraining, no LLM |
 
 ## Data notes
 - Footprint values are frozen after 2026-05-18; the "latest" numbers are that measurement.

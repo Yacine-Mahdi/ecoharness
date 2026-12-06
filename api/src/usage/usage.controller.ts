@@ -11,6 +11,7 @@ export class UsageController {
   @Get('totals')
   async totals() {
     const a = await this.prisma.routeLog.aggregate({
+      where: { simulated: false },
       _count: true,
       _sum: {
         energyWh: true, carbonG: true, waterMl: true,

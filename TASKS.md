@@ -127,6 +127,12 @@ No ml-service logic changes here, so `uv run pytest -q` is only needed if U2 tou
 - Performance profiling, 200% zoom, screen-reader pass: not checked by the visit; out of scope
   tonight unless a judge-facing bug appears.
 
+## Org budgets (brief item 7): done
+Shadow-price routing per organisation is merged with tests (`ml-service/tests/test_budget.py`) and the `/budget/` page.
+For the demo video: open `/budget/`, create the demo org, press "Simulate 50" twice, then "Simulate 10" twice:
+the gauges fill to the pace marker, grey (higher-quality) bars thin out, and after request 100 every bar is the
+budget guard (dark green). The Prisma schema changed: `docker compose up` runs `prisma db push`, nothing else to do.
+
 ## Submission checklist (owner: whoever submits)
 - [x] Public GitHub repo
 - [x] README with run steps (verify after P0.1)

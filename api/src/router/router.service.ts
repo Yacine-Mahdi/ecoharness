@@ -1,4 +1,4 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RouteRequestDto } from './route.dto';
 
@@ -14,13 +14,45 @@ export class RouterService {
     return res.json();
   }
 
-  async route(dto: RouteRequestDto, log = true) {
-    const body = { quality_retention: 0.9, has_tools: false, ...dto };
+  // Monthly carbon/water spend of an org (calendar month, UTC), from the ledger.
+  async orgSpend(orgId: string) {
+    const now = new Date();
+    const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const a = await this.prisma.routeLog.aggregate({
+      where: { orgId, createdAt: { gte: since } },
+      _count: true,
+      _sum: { carbonG: true, waterMl: true },
+    });
+    return { requests: a._count, carbon_g: a._sum.carbonG ?? 0, water_ml: a._sum.waterMl ?? 0, since };
+  }
+
+  async route(dto: RouteRequestDto, log = true, simulated = false) {
+    const { org_id, ...rest } = dto;
+    const body: Omit<RouteRequestDto, 'org_id'> & { budget?: unknown } = { quality_retention: 0.9, has_tools: false, ...rest };
+    let org = null as Awaited<ReturnType<PrismaService['org']['findUnique']>>;
+    if (org_id) {
+      org = await this.prisma.org.findUnique({ where: { id: org_id } });
+      if (!org) throw new NotFoundException(`org ${org_id} not found`);
+      const spend = await this.orgSpend(org.id);
+      // ml-service decides; the api only hands it the org's ledger state.
+      body.budget = {
+        carbon_budget_g: org.carbonBudgetG, water_budget_ml: org.waterBudgetMl,
+        expected_requests: org.expectedRequests, eta: org.eta,
+        lambda_carbon: org.lambdaCarbon, lambda_water: org.lambdaWater,
+        spent_carbon_g: spend.carbon_g, spent_water_ml: spend.water_ml,
+      };
+    }
     const r = await this.ml('/route', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (org && r.budget) {
+      await this.prisma.org.update({
+        where: { id: org.id },
+        data: { lambdaCarbon: r.budget.lambda_carbon_next, lambdaWater: r.budget.lambda_water_next },
+      });
+    }
     if (!log) return r;
     // Usage ledger: one row per request, baseline vs routed footprint
     await this.prisma.routeLog.create({
@@ -41,6 +73,13 @@ export class RouterService {
         // Measured router overhead (CodeCarbon on ml-service); null until measured
         overheadEnergyWh: r.overhead?.energy_wh ?? null,
         overheadCarbonG: r.overhead?.carbon_g ?? null,
+        orgId: org?.id ?? null,
+        lambdaCarbon: r.budget?.lambda_carbon_used ?? null,
+        lambdaWater: r.budget?.lambda_water_used ?? null,
+        budgetReason: r.budget?.reason ?? null,
+        quality: r.route.quality,
+        baselineQuality: r.baseline.quality,
+        simulated,
       },
     });
     return r;
