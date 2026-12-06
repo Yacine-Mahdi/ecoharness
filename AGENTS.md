@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guide for coding agents working on EcoHarness. Read this, then `TASKS.md` (what to build, in priority order).
+Guide for coding agents working on EcoHarness.
 Deadline: submission Sunday 6 Dec 08:00 (Africa/Tunis). A working `docker compose up` demo beats any extra feature.
 
 ## What this is
@@ -106,4 +106,4 @@ source added to DATA_SOURCES.md. This is the brief's "context compression" stret
 
 ## Where things stand
 Done: context gate for attached files (tested), data cleaning, decision graph, constrained search, route table (189 entries), keyword classifier and length heuristic, FastAPI service with tests, NestJS ledger, Next.js playground, compose file.
-Not done / untested: `docker compose up` end to end, graph view and savings waterfall in the UI, CodeCarbon overhead and idle footprint, trained classifier (needs internet: `train_signals.py`). See `TASKS.md`.
+Not done / untested: `docker compose up` end to end, graph view and savings waterfall in the UI, CodeCarbon overhead and idle footprint, trained classifier (needs internet: `train_signals.py`).
