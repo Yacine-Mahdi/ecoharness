@@ -1,4 +1,4 @@
-"""Idle footprint of the compose stack (TASKS.md P1.6).
+"""Idle footprint of the compose stack.
 
 Samples `podman stats` for all ecoharness containers every 30 s for 10 min with no
 requests, converts CPU/RAM to watts with CodeCarbon's power models, and amortises

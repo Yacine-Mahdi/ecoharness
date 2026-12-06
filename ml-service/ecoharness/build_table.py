@@ -9,7 +9,7 @@ import sys
 
 import pandas as pd
 
-from ecoharness.router_core import BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, TASK_BENCHMARK, Constraints, candidates, pareto_front, route
+from ecoharness.router_core import BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, MODEL_BASELINES, TASK_BENCHMARK, Constraints, candidates, pareto_front, route
 
 RETENTIONS = [0.8, 0.9, 0.95]
 TTFT_LIMITS = [None, 10, 30]  # seconds; None = no latency constraint
@@ -37,7 +37,12 @@ def build(routes: pd.DataFrame) -> dict:
                     base = route(routes, c, "baseline")
                     dflt = route(routes, c, "popular_default")
                     gar = route(routes, c, "gar")
-                    front = pareto_front(candidates(routes, c)).sort_values("energy_wh")
+                    cand = candidates(routes, c)
+                    front = pareto_front(cand).sort_values("energy_wh")
+                    by_id = cand.set_index("route_id", drop=False)
+                    # "What if the app always used model X?" for this entry; meets_floor uses the same floor and TTFT
+                    models = [{**slim(by_id.loc[m].to_dict()), "meets_floor": bool(by_id.loc[m, "feasible"])}
+                              for m in MODEL_BASELINES if m in by_id.index]
                     table[key(task, length, ret, ttft)] = {
                         "route": {**slim(eco), **{k: eco[k] for k in SIG}},
                         "baseline": slim(base),
@@ -45,6 +50,7 @@ def build(routes: pd.DataFrame) -> dict:
                         "gar": slim(gar),
                         "fallback_to_baseline": eco["route_id"] == BASELINE_ROUTE,
                         "pareto": [slim(r) for r in front.to_dict("records")][:8],
+                        "models": models,
                     }
     return table
 

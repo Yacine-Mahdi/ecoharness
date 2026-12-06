@@ -42,7 +42,7 @@ Sources: `ml-service/artifacts/summary.csv`, `baselines.csv`, `overhead.json`, `
 - Slides: **TODO: add link**
 
 Demo flow: landing page, then the Playground (type a coding prompt, see the detected task and length, the
-chosen route, and the savings waterfall with the router overhead), then raise the quality floor from 0.90
+chosen route, the savings waterfall with the router overhead, and the same request priced on 9 popular models), then raise the quality floor from 0.90
 to 0.95 and watch the route change, then the decision graph, the usage ledger, and the evaluation page.
 
 ## Quick start

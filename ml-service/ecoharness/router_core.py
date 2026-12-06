@@ -43,6 +43,11 @@ BASELINE_ROUTE = "GPT-5 (high)"  # most capable model (highest Intelligence Inde
 # API without setting reasoning_effort (OpenAI's documented default is "medium"). Savings against it are
 # smaller than against GPT-5 (high), and can be negative when the quality floor forces a heavier route.
 DEFAULT_ROUTE = "GPT-5 (medium)"
+# Popular fixed-model choices an app might hard-code, one per provider family, from the latest window.
+# Chosen because each has all 3 lengths and a score on most task benchmarks (Grok 4 has Short only: skipped).
+MODEL_BASELINES = ["Claude 4.5 Sonnet", "Gemini 2.5 Pro (AI Studio)", "GPT-4.1", "GPT-4o (Nov)", "o3",
+                   "DeepSeek R1 (Azure)", "Llama 4 Maverick", "Grok 3 Fast", "GPT-5 mini (medium)"]
+
 
 # Dataset Size is an ordinal category, not a parameter count.
 SIZE_ORDER = {"Nano": 0, "Micro": 1, "Small": 2, "Medium": 3, "Large": 4}

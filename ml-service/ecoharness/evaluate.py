@@ -24,14 +24,10 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from ecoharness.router_core import (BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, TASK_BENCHMARK, Constraints, candidates,
+from ecoharness.router_core import (BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, MODEL_BASELINES, TASK_BENCHMARK, Constraints, candidates,
                                     route)
 
 IMP = ["energy_wh", "carbon_g", "water_ml"]
-# Popular fixed-model choices an app might hard-code, one per provider family, from the latest window.
-# Chosen because each has all 3 lengths and a score on most task benchmarks (Grok 4 has Short only: skipped).
-MODEL_BASELINES = ["Claude 4.5 Sonnet", "Gemini 2.5 Pro (AI Studio)", "GPT-4.1", "GPT-4o (Nov)", "o3",
-                   "DeepSeek R1 (Azure)", "Llama 4 Maverick", "Grok 3 Fast", "GPT-5 mini (medium)"]
 FLOORS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
 
 

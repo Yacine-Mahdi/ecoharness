@@ -176,6 +176,8 @@ def route(req: RouteRequest):
         "gross_savings_vs_default": gross_d,
         "net_savings_vs_default": net_d,
         "pareto": entry["pareto"],
+        # "What if the app always used model X?" (same quality floor and TTFT limit; meets_floor per model)
+        "popular_models": entry.get("models", []),
         "context_gate": ctx,
         "budget": budget_out,
         "cache": cache_out,

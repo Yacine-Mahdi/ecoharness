@@ -150,4 +150,4 @@ reported figure; always call it simulated in the UI, README and slides.
 
 ## Where things stand
 Done: semantic cache (Redis, measured hit rate and overhead), second baseline (popular default GPT-5 medium) in evaluation, API, ledger and UI, data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
-Open: see `TASKS.md` (clean-cache `docker compose up` check, demo video, slides).
+Open: clean-cache `docker compose up` check on a laptop, demo video and slides links in README.
