@@ -1,0 +1,108 @@
+"""Offline evaluation: baselines and quality-gap-recovered curve.
+
+  python -m ecoharness.evaluate <routes.parquet> <out_dir>
+Writes:
+  baselines.csv  per policy, mean over 7 tasks x 3 lengths at a 90% quality floor:
+                 baseline (GPT-5 high), random feasible route, GAR (carbon-only), smallest model,
+                 accuracy-max, EcoHarness, oracle-footprint (mean footprint known exactly, k_std=0)
+  pgr_curve.csv  quality floor sweep: energy share of baseline (x) vs PGR (y) for EcoHarness
+  apgr.csv       area under that curve (APGR) for EcoHarness vs a random weak/strong mix
+
+PGR / APGR adapted from RouteLLM (Ong et al., arXiv:2406.18665):
+  PGR = (q_route - q_weak) / (q_strong - q_weak), strong = baseline, weak = lowest-energy route with a
+  score on the task benchmark. RouteLLM integrates PGR over the share of calls sent to the strong model;
+  we integrate over the energy share of the baseline (x = E_route / E_baseline), from the weak point
+  (x_weak, 0) to the strong point (1, 1). A random router mixing weak and strong is the straight line
+  between those points, so its APGR is the trapezoid under it.
+No per-prompt correctness labels exist in the dataset, so there is no RouteLLM-style per-prompt oracle.
+"""
+import sys
+from dataclasses import replace
+
+import numpy as np
+import pandas as pd
+
+from ecoharness.router_core import (BASELINE_ROUTE, LENGTHS, TASK_BENCHMARK, Constraints, candidates,
+                                    route)
+
+IMP = ["energy_wh", "carbon_g", "water_ml"]
+FLOORS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
+
+
+def cells():
+    for task in TASK_BENCHMARK:
+        for length, tok in LENGTHS.items():
+            yield task, length, tok
+
+
+def baselines(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
+    rows = []
+    for task, length, tok in cells():
+        c = Constraints(task=task, tokens=tok, quality_retention=retention)
+        cand = candidates(routes, c)
+        base = cand[cand["route_id"] == BASELINE_ROUTE].iloc[0]
+        feas = cand[cand["feasible"]]
+        picks = {
+            "baseline": base,
+            # expected value of picking uniformly among routes that meet the same quality floor
+            "random_feasible": feas[IMP + ["quality"]].mean() if len(feas) else base,
+            "gar_carbon_only": pd.Series(route(routes, c, "gar")),
+            "smallest_model": pd.Series(route(routes, c, "smallest_model")),
+            "accuracy_max": pd.Series(route(routes, c, "accuracy_max")),
+            "ecoharness": pd.Series(route(routes, c, "ecoharness")),
+            "oracle_footprint": pd.Series(route(routes, replace(c, k_std=0.0), "ecoharness")),
+        }
+        for pol, p in picks.items():
+            rows.append({"task": task, "length": length, "policy": pol,
+                         **{k: float(p[k]) for k in IMP}, "quality_retention": float(p["quality"] / base["quality"]),
+                         **{f"{k}_reduction_pct": 100 * (1 - float(p[k]) / base[k]) for k in IMP}})
+    df = pd.DataFrame(rows)
+    return df.groupby("policy", sort=False)[[c for c in df.columns if c not in ("task", "length", "policy")]].mean()
+
+
+def pgr_curve(routes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    pts, anchors = [], []
+    for task, length, tok in cells():
+        c0 = Constraints(task=task, tokens=tok, quality_retention=0.0)
+        cand = candidates(routes, c0)
+        base = cand[cand["route_id"] == BASELINE_ROUTE].iloc[0]
+        scored = cand[cand["quality"].notna()]
+        weak = scored.sort_values("energy_wh").iloc[0]
+        gap = base["quality"] - weak["quality"]
+        if gap <= 0:
+            continue
+        anchors.append({"task": task, "length": length, "x_weak": weak["energy_wh"] / base["energy_wh"]})
+        for f in FLOORS:
+            p = route(routes, replace(c0, quality_retention=f), "ecoharness")
+            pts.append({"task": task, "length": length, "floor": f,
+                        "x_energy_share": p["energy_wh"] / base["energy_wh"],
+                        "pgr": (p["quality"] - weak["quality"]) / gap})
+    pts = pd.DataFrame(pts)
+    curve = pts.groupby("floor")[["x_energy_share", "pgr"]].mean().reset_index()
+    x_weak = float(pd.DataFrame(anchors)["x_weak"].mean())
+    xs = np.r_[x_weak, curve["x_energy_share"].to_numpy(), 1.0]
+    ys = np.r_[0.0, np.minimum(curve["pgr"].to_numpy(), 1.0), 1.0]
+    order = np.argsort(xs)
+    xs, ys = xs[order], ys[order]
+    ys = np.maximum.accumulate(ys)  # upper envelope: a router can always do at least as well as a cheaper point
+    span = 1.0 - x_weak
+    apgr_eco = float(np.trapezoid(ys, xs) / span)
+    apgr_random = 0.5  # straight line from (x_weak, 0) to (1, 1), normalised by the same span
+    apgr = pd.DataFrame([{"policy": "ecoharness", "apgr": apgr_eco},
+                         {"policy": "random_weak_strong_mix", "apgr": apgr_random},
+                         {"policy": "x_weak_mean_energy_share", "apgr": x_weak}])
+    return curve, apgr
+
+
+if __name__ == "__main__":
+    routes = pd.read_parquet(sys.argv[1])
+    out = sys.argv[2]
+    pd.set_option("display.width", 200)
+    b = baselines(routes)
+    b.to_csv(f"{out}/baselines.csv")
+    print(b.round(2).to_string())
+    curve, apgr = pgr_curve(routes)
+    curve.to_csv(f"{out}/pgr_curve.csv", index=False)
+    apgr.to_csv(f"{out}/apgr.csv", index=False)
+    print(curve.round(3).to_string(index=False))
+    print(apgr.round(3).to_string(index=False))

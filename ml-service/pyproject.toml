@@ -1,0 +1,24 @@
+[project]
+name = "ecoharness-ml"
+version = "0.1.0"
+description = "EcoHarness ML service: pre-route signals, decision graph, route table"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "pyarrow>=16",
+    "networkx>=3.3",
+    "joblib>=1.4",
+    "scikit-learn>=1.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+train = ["datasets>=3.0"]
+overhead = ["codecarbon>=2.7"]
+
+[tool.uv]
+package = false

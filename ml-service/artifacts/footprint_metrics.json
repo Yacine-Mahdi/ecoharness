@@ -1,0 +1,20 @@
+{
+  "energy_wh": {
+    "mape_mean": 0.368,
+    "r2_mean": 0.751,
+    "n_groups": 51,
+    "n_rows": 164
+  },
+  "carbon_g": {
+    "mape_mean": 0.43,
+    "r2_mean": 0.81,
+    "n_groups": 51,
+    "n_rows": 164
+  },
+  "water_ml": {
+    "mape_mean": 0.411,
+    "r2_mean": 0.737,
+    "n_groups": 51,
+    "n_rows": 164
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "energy_wh": 1.1156927571233602e-06,
+  "carbon_g": 6.251114948886475e-07,
+  "water_ml": 0.0,
+  "n_requests": 198000,
+  "duration_s": 30.03,
+  "method": "CodeCarbon OfflineEmissionsTracker, CPU/RAM power model (estimate), TUN grid"
+}

@@ -1,0 +1,581 @@
+{
+  "samples": 20,
+  "interval_s": 30,
+  "duration_min": 10.0,
+  "host_cores": 16,
+  "tdp_w": 64,
+  "pue": 1.0,
+  "avg_power_w": 16.401,
+  "avg_cpu_power_w": 6.401,
+  "avg_ram_power_w": 10.0,
+  "energy_wh_10min": 2.7334,
+  "carbon_g_10min": 1.5315,
+  "carbon_factor_g_per_wh": 0.56029,
+  "assumed_load_rps": 1.0,
+  "idle_wh_per_request": 0.0045557494712738286,
+  "idle_carbon_g_per_request": 0.002552540871260013,
+  "water": "not estimated: no cited WUE source (CodeCarbon has no default)",
+  "method": "podman stats idle 10 min; CodeCarbon CPU cubic load model + DIMM RAM model; TUN grid",
+  "rows": [
+    {
+      "t_s": 0,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 27.36,
+          "mem_gb": 2.61
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.99,
+          "mem_gb": 0.179
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.23,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 1.07,
+          "mem_gb": 0.052
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.15,
+          "mem_gb": 0.013
+        }
+      },
+      "machine_load_pct": 2.237,
+      "p_cpu_w": 6.400645225637501,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 30,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 27.45,
+          "mem_gb": 2.605
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.75,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.17,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.98,
+          "mem_gb": 0.052
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.1,
+          "mem_gb": 0.013
+        }
+      },
+      "machine_load_pct": 2.216,
+      "p_cpu_w": 6.400626485832227,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 60,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 27.55,
+          "mem_gb": 2.638
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.58,
+          "mem_gb": 0.179
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.13,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.91,
+          "mem_gb": 0.052
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.08,
+          "mem_gb": 0.013
+        }
+      },
+      "machine_load_pct": 2.203,
+      "p_cpu_w": 6.400615942114258,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 90,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 27.96,
+          "mem_gb": 2.962
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.4,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.09,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.88,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.06,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.212,
+      "p_cpu_w": 6.4006233101849555,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 120,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 28.18,
+          "mem_gb": 2.895
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.28,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.06,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.83,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.05,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.212,
+      "p_cpu_w": 6.400623838712501,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 150,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 28.3,
+          "mem_gb": 2.914
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.14,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.02,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.78,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.05,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.206,
+      "p_cpu_w": 6.400618041318752,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 180,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 28.35,
+          "mem_gb": 2.9
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 5.05,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 1.0,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.73,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.04,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.198,
+      "p_cpu_w": 6.400611757976121,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 210,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 28.38,
+          "mem_gb": 2.92
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.95,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.98,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.69,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.04,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.19,
+      "p_cpu_w": 6.4006049992384,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 240,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 28.37,
+          "mem_gb": 2.909
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.87,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.96,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.66,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.03,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.181,
+      "p_cpu_w": 6.400597262769565,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 270,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 29.38,
+          "mem_gb": 3.017
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.78,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.93,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.62,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.03,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.234,
+      "p_cpu_w": 6.400641986920338,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 300,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 30.5,
+          "mem_gb": 3.025
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.72,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.92,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.6,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.03,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.298,
+      "p_cpu_w": 6.40069910663687,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 330,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 31.65,
+          "mem_gb": 3.021
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.64,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.9,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.57,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.03,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.362,
+      "p_cpu_w": 6.40075891513008,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 360,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.38,
+          "mem_gb": 2.925
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.59,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.88,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.54,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.401,
+      "p_cpu_w": 6.4007968846420145,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 390,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.42,
+          "mem_gb": 3.003
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.52,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.87,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.52,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.397,
+      "p_cpu_w": 6.400793156048243,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 420,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.53,
+          "mem_gb": 2.933
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.47,
+          "mem_gb": 0.178
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.86,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.5,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.399,
+      "p_cpu_w": 6.400795018887888,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 450,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.69,
+          "mem_gb": 2.938
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.43,
+          "mem_gb": 0.166
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.85,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.48,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.404,
+      "p_cpu_w": 6.400800624902824,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 480,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.64,
+          "mem_gb": 2.929
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.38,
+          "mem_gb": 0.166
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.84,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.46,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.396,
+      "p_cpu_w": 6.400792535748963,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 510,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.54,
+          "mem_gb": 2.927
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.35,
+          "mem_gb": 0.166
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.83,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.45,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.387,
+      "p_cpu_w": 6.400783270031767,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 540,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.43,
+          "mem_gb": 2.926
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.3,
+          "mem_gb": 0.166
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.82,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.43,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.375,
+      "p_cpu_w": 6.4007716375,
+      "p_ram_w": 10
+    },
+    {
+      "t_s": 570,
+      "containers": {
+        "ecoharness-dev": {
+          "cpu_pct": 32.32,
+          "mem_gb": 2.923
+        },
+        "ecoharness-ml-service-1": {
+          "cpu_pct": 4.27,
+          "mem_gb": 0.166
+        },
+        "ecoharness-db-1": {
+          "cpu_pct": 0.81,
+          "mem_gb": 0.042
+        },
+        "ecoharness-api-1": {
+          "cpu_pct": 0.42,
+          "mem_gb": 0.054
+        },
+        "ecoharness-web-1": {
+          "cpu_pct": 0.02,
+          "mem_gb": 0.014
+        }
+      },
+      "machine_load_pct": 2.365,
+      "p_cpu_w": 6.400761931482401,
+      "p_ram_w": 10
+    }
+  ]
+}
