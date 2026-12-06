@@ -60,6 +60,14 @@ beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed 
   51 models: R2 0.75 energy / 0.81 carbon / 0.74 water, MAPE 37% / 43% / 41%
   (`ml-service/artifacts/footprint_metrics.json`).
 
+## Screenshots
+| Landing | Playground | Evaluation |
+|---|---|---|
+| ![Landing](docs/img/landing.png) | ![Playground](docs/img/playground.png) | ![Evaluation](docs/img/evaluation.png) |
+
+Pages: `/` (product page), `/playground/` (route a prompt), `/dashboard/` (usage ledger), `/evaluation/` (offline results).
+Every number on every page comes from the API, which reads the dataset.
+
 ## Demo and slides
 - Demo video: TODO link
 - Slides: TODO link
@@ -68,7 +76,7 @@ beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed 
 ```bash
 docker compose up --build
 ```
-- Web UI: http://localhost:3000
+- Web UI: http://localhost:3000 (playground at /playground/)
 - API + Swagger: http://localhost:3001/docs
 - ML service: http://localhost:8000/docs
 
