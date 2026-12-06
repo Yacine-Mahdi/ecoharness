@@ -26,6 +26,10 @@ export class RouteRequestDto {
   @ApiPropertyOptional({ description: 'Organisation id: route under its monthly carbon/water budget (shadow price)' })
   @IsOptional() @IsString()
   org_id?: string;
+
+  @ApiPropertyOptional({ default: true, description: 'Use the semantic cache (Redis). Ignored with a file or an org.' })
+  @IsOptional() @IsBoolean()
+  use_cache?: boolean;
 }
 
 export class EstimateRequestDto {

@@ -40,6 +40,11 @@ model RouteLog {
   budgetReason     String?
   quality          Float?
   baselineQuality  Float?
+  // Semantic cache: on a hit the LLM call is skipped, so the routed footprint (energyWh...) is saved.
+  cacheHit         Boolean  @default(false)
+  cacheSimilarity  Float?
+  cacheOverheadEnergyWh Float?
+  cacheOverheadCarbonG  Float?
   // Demo simulation rows: kept out of the savings dashboard totals
   simulated        Boolean  @default(false)
 

@@ -11,8 +11,19 @@ services:
       retries: 20
     volumes: [dbdata:/var/lib/postgresql/data]
 
+  # Semantic cache store. Optional: ml-service runs without it if it is down (no depends_on on purpose).
+  redis:
+    image: redis:7.2-alpine  # 7.2 = last BSD-3 Redis; 7.4+ is RSALv2/SSPL
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
   ml-service:
     build: ./ml-service
+    environment:
+      REDIS_URL: redis://redis:6379/0
     ports: ["8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]

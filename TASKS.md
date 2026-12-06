@@ -32,6 +32,13 @@ no Intelligence Index comparison across the 2026-01-06 rebase.
    + idle slide with "CodeCarbon estimates on CPU", limitations (TF-IDF+LR classifier with keyword fallback, Long cap, data frozen
    after 2026-05-18, std about 20 to 30% of the mean).
 
+## Laptop checks for PR 9 (second baseline) and PR 10 (semantic cache)
+- `docker compose up --build`: the new `redis` service must be healthy; `curl localhost:8000/health` shows `"cache": {"enabled": true}`.
+- Playground: send the same prompt twice. The second shows "Cache hit" in the "After the semantic cache" step;
+  a table row "Popular default" appears. Dashboard shows the cache card and the GPT-5 (medium) table.
+- `docker compose stop redis`, send a prompt: it must still route (cache shows "off"). `docker compose start redis` and it comes back within 30 s.
+- Re-run `measure_idle.py` so `idle.json` includes the redis container, then update the README idle line.
+
 ## P1: credibility (only after P0.1 passes, time box 1 h)
 4. ~~Trained classifier: ship it or stay honest.~~ Done: TF-IDF + logistic-regression classifier
    (macro-F1 0.820) and length regressor are committed in `ml-service/ecoharness/models/`, with metrics

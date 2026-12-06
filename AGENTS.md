@@ -20,6 +20,9 @@ ml-service/            FastAPI, Python 3.12, uv
   ecoharness/          clean.py, router_core.py, build_table.py, signals.py, train_signals.py
   ecoharness/context_gate.py  drops off-topic parts of an attached file (TF-IDF, no LLM)
   ecoharness/budget.py        org budgets: shadow-price pick over feasible Pareto routes + dual update (GAR-PD idea)
+  ecoharness/semantic_cache.py  Redis semantic cache: char n-gram cosine + content-word guard; no Redis -> runs without it
+  ecoharness/cache_eval.py      hit rate / wrong-hit rate on eval/cache_prompts.json -> artifacts/cache_eval.json (sets threshold)
+  measure_cache_overhead.py     CodeCarbon cost of one lookup + store -> artifacts/cache_overhead.json
   ecoharness/evaluate.py      baselines (popular default, random feasible, GAR, oracle footprint) + PGR/APGR curve
   app/main.py          /health, /route (optional `context` = file text), /graph, /summary, /estimate, /estimate/options
   artifacts/           route_table.json, graph.json, comparison.csv, summary.csv (committed, prebuilt)
@@ -33,7 +36,7 @@ api/                   NestJS 11 + Prisma 6 + PostgreSQL, pnpm
 web/                   Next.js 16 static export (output: 'export'), served by nginx. UI only.
 data/                  master_environmental_dataset.csv (72 MB, committed; source of every number)
 docs/EDA_FINDINGS.md   data findings and offline results
-docker-compose.yml     db, ml-service (:8000), api (:3001), web (:3000)
+docker-compose.yml     db, redis (cache, optional), ml-service (:8000), api (:3001), web (:3000)
 ```
 
 ## Setup, run, test
@@ -118,6 +121,16 @@ Always label results as estimates. Never feed them into routing or savings: thos
 If you retrain (`python -m ecoharness.footprint_model artifacts/routes.parquet artifacts`), commit the
 joblib, `footprint_metrics.json` and `footprint_domain.json` together.
 
+## Semantic cache (Redis)
+`/route` looks the prompt up in Redis (`REDIS_URL`) within partition task|floor|ttft|tools. Hit = cosine
+(char 3-5-gram hashing) >= threshold from `artifacts/cache_eval.json` AND same content words
+(`same_content`). On a hit the cached route is reused and the client serves the cached answer (stored with
+`POST /cache/answer`), so the saving is the routed footprint. Cache overhead (`cache_overhead.json`) is
+subtracted on every lookup. Never cache requests with `context` or `budget`; the api disables the cache for
+`?log=false` and simulations. Redis down = `cache.enabled: false`, 30 s back-off, never an error.
+Quote the hit rate only with its condition (team-written synthetic set, 47% repeats); no vendor figures.
+Redis is pinned to 7.2 (BSD-3); 7.4+ is RSALv2/SSPL.
+
 ## Organisation budgets
 `POST /route` with `org_id`: the api reads the org's budget, shadow prices and this month's spend from the
 ledger and sends them as `budget` to ml-service. `budget.py` picks from the entry's feasible Pareto routes
@@ -128,5 +141,5 @@ routing: the dataset has one constant factor per host, no hourly grid data. Cite
 Known limit: the price update is a read-then-write, so concurrent requests of one org can race (fine for the demo).
 
 ## Where things stand
-Done: second baseline (popular default GPT-5 medium) in evaluation, API, ledger and UI, data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
+Done: semantic cache (Redis, measured hit rate and overhead), second baseline (popular default GPT-5 medium) in evaluation, API, ledger and UI, data cleaning, decision graph, constrained search, route table (189 entries), trained TF-IDF + logistic-regression classifier with keyword fallback, length regressor, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, org carbon/water budgets (shadow price) with `/budget/` page, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
 Open: see `TASKS.md` (clean-cache `docker compose up` check, demo video, slides).
