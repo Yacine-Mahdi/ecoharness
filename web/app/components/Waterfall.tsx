@@ -1,7 +1,8 @@
 import { RouteRes, fmt } from '../lib/api';
+import Term, { UnitsKey } from './Term';
 
 const METRICS = [
-  ['energy_wh', 'Energy', 'Wh', 2],
+  ['energy_wh', 'Electricity', 'Wh', 2],
   ['carbon_g', 'Carbon', 'gCO2e', 2],
   ['water_ml', 'Water', 'mL', 1],
 ] as const;
@@ -13,7 +14,8 @@ export default function Waterfall({ res }: { res: RouteRes }) {
   const ov = res.overhead;
   return (
     <div className="card">
-      <h3>Savings versus baseline, per query</h3>
+      <h3>What this request saves compared with GPT-5 (high)</h3>
+      <UnitsKey />
       {METRICS.map(([k, label, unit, d]) => {
         const b = res.baseline[k], r = res.route[k], o = ov ? ov[k] : 0;
         const w = (v: number) => `${Math.max(0, Math.min(100, (v / b) * 100))}%`;
@@ -21,7 +23,7 @@ export default function Waterfall({ res }: { res: RouteRes }) {
           <div key={k} style={{ margin: '14px 0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6, gap: 8 }}>
               <span><b>{label}</b> <span className="muted">{fmt(b, d)} → {fmt(r, d)} {unit}</span></span>
-              <span><b>−{fmt(net[k], d)} {unit}</b> <span className="muted">({b > 0 ? fmt((net[k] / b) * 100) : '0'}% net)</span></span>
+              <span><b>−{fmt(net[k], d)} {unit}</b> <span className="muted">({b > 0 ? fmt((net[k] / b) * 100) : '0'}% less)</span></span>
             </div>
             <div className="bar-track" title={`baseline ${b} ${unit}`}><div className="bar" style={{ width: '100%', background: 'var(--baseline)' }} /></div>
             <div className="bar-track" style={{ marginTop: 3, background: 'transparent' }}>
@@ -32,12 +34,12 @@ export default function Waterfall({ res }: { res: RouteRes }) {
         );
       })}
       <div className="legend">
-        <span><i style={{ background: 'var(--baseline)' }} />Baseline: GPT-5 (high)</span>
-        <span><i style={{ background: 'var(--routed)' }} />Routed model</span>
-        <span><i style={{ background: 'var(--overhead)' }} />Router overhead (CodeCarbon CPU estimate{ov && ov.energy_wh > 0 ? `; enlarged to be visible; ${fmt(ov.energy_wh, 7)} Wh` : ''})</span>
+        <span><i style={{ background: 'var(--baseline)' }} /><Term k="baseline">Baseline: GPT-5 (high)</Term></span>
+        <span><i style={{ background: 'var(--routed)' }} />Model EcoHarness picked</span>
+        <span><i style={{ background: 'var(--overhead)' }} /><Term k="overhead">EcoHarness&apos;s own footprint</Term> (CodeCarbon CPU estimate{ov && ov.energy_wh > 0 ? `; enlarged to be visible; ${fmt(ov.energy_wh, 7)} Wh` : ''})</span>
       </div>
-      {!ov && <p className="tiny" style={{ marginTop: 8 }}>Router overhead not measured yet: savings shown are gross.</p>}
-      {ov && <p className="tiny" style={{ marginTop: 8 }}>Water overhead is not measured (CodeCarbon has no water figure).</p>}
+      {!ov && <p className="tiny" style={{ marginTop: 8 }}>EcoHarness's own footprint is not measured yet: savings shown do not subtract it.</p>}
+      {ov && <p className="tiny" style={{ marginTop: 8 }}>Savings subtract EcoHarness's own electricity and carbon. Its water use is not measured (CodeCarbon has no water figure).</p>}
     </div>
   );
 }

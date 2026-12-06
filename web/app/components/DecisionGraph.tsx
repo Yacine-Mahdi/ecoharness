@@ -71,15 +71,15 @@ export default function DecisionGraph({ task, routeId, baselineId, host, hardwar
               <circle cx={p.x} cy={p.y} r={chosen || base ? 5 : 3.5} fill={color} />
               <text x={p.x + 8} y={p.y + 3.5} fontSize={n.kind === 'route' ? 10 : 12}
                 fill={color} fontWeight={chosen || base ? 700 : 400}
-                stroke="#fff" strokeWidth={3} paintOrder="stroke">{n.label}</text>
+                stroke="#fff" strokeWidth={3} paintOrder="stroke">{n.kind === 'task' ? n.label.replace('_', ' ') : n.label}</text>
             </g>
           );
         })}
       </svg>
       <div className="legend" style={{ marginTop: 8 }}>
-        <span><i style={{ background: '#008a17' }} />Chosen path</span>
+        <span><i style={{ background: '#008a17' }} />Path EcoHarness chose</span>
         <span><i style={{ background: '#c62828' }} />Baseline: GPT-5 (high)</span>
-        <span><i style={{ background: '#b9c4bb' }} />Other feasible routes</span>
+        <span><i style={{ background: '#b9c4bb' }} />Other options in the dataset</span>
       </div>
     </div>
   );
