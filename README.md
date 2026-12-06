@@ -64,7 +64,11 @@ Try the API directly:
 curl -X POST localhost:3001/route -H 'content-type: application/json' \
   -d '{"prompt":"Write a Python function that merges two sorted lists"}'
 ```
-The prebuilt artifacts in `ml-service/artifacts/` come from the dataset, so start-up does not re-read the 72 MB CSV.
+**Nothing else to download or configure.** The repo contains everything the stack needs: the dataset
+(`data/`), the trained models (`ml-service/ecoharness/models/*.joblib`: task classifier, length regressor,
+footprint estimator), the precomputed route table and evaluation artifacts (`ml-service/artifacts/`), and all
+settings in `docker-compose.yml`. No `.env`, no API key, no LLM call. The prebuilt artifacts come from the
+dataset, so start-up does not re-read the 72 MB CSV.
 
 ## Architecture
 ```mermaid
@@ -246,7 +250,12 @@ uv run pytest -q
 # 3. Router overhead and idle footprint (CodeCarbon, CPU estimate)
 uv run python measure_overhead.py
 uv run python measure_cache_overhead.py
-cd .. && python measure_idle.py   # with the compose stack running
+cd .. && PODMAN_CMD=docker python measure_idle.py   # with the compose stack running, 10 min
+
+# 4. Optional: retrain the shipped models (committed, so not needed to run the demo)
+cd ml-service
+uv run --group train python -m ecoharness.train_signals          # task classifier + length regressor; downloads Dolly-15k, GSM8K, MBPP from Hugging Face
+uv run python -m ecoharness.footprint_model artifacts/routes.parquet artifacts   # footprint estimator, GroupKFold by model (needs step 1)
 ```
 The dataset is committed at `data/master_environmental_dataset.csv`. Cleaning (`%` strings, `--`, `1,079`
 thousands separators) is in `ml-service/ecoharness/clean.py`.
