@@ -21,6 +21,10 @@ Figures below were checked against the papers (6 Dec 2026). Quote them with thei
    - Used in EcoHarness: independent support for routing reasoning effort and output length as footprint levers.
 
 3. **GAR, Green-Aware Routing.** Sheshanarayana et al. arXiv:2605.11603. Carbon-only routing under accuracy and latency constraints; reimplemented as our carbon-only baseline (no code released).
+   - GAR-PD adds a primal-dual "shadow price" that holds a rolling carbon budget. Per the project brief's reading of the paper:
+     GAR-PD 0.737 accuracy at 0.712 gCO2/request vs the largest model 0.741 at 2.750 g, on 5 open models (7B-70B) and 6 academic benchmarks. Their numbers, not ours.
+   - Used in EcoHarness: the shadow-price idea for organisation budgets (`ml-service/ecoharness/budget.py`), extended to water
+     and applied over our feasible Pareto routes. Our update rule and step size are our own; no GAR code was used.
 
 4. **Jegham et al.** Source methodology of the footprint numbers in `master_environmental_dataset.csv`.
 

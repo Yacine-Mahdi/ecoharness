@@ -18,6 +18,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from ecoharness import budget as org_budget
 from ecoharness.context_gate import gate
 from ecoharness.signals import pre_route_signals
 
@@ -39,6 +40,21 @@ class RouteRequest(BaseModel):
     max_ttft_s: float | None = Field(None, description="max time to first token, seconds")
     has_tools: bool = False
     context: str | None = Field(None, description="attached file text; off-topic parts are dropped before any LLM call")
+    budget: "BudgetIn | None" = Field(None, description="org budget state (from the api ledger); enables shadow-price routing")
+
+
+class BudgetIn(BaseModel):
+    carbon_budget_g: float = Field(..., gt=0, description="monthly carbon budget, gCO2e")
+    water_budget_ml: float = Field(..., gt=0, description="monthly water budget, mL")
+    expected_requests: int = Field(..., gt=0, description="requests expected this month (sets the pace)")
+    lambda_carbon: float = Field(0.0, ge=0)
+    lambda_water: float = Field(0.0, ge=0)
+    spent_carbon_g: float = Field(0.0, ge=0)
+    spent_water_ml: float = Field(0.0, ge=0)
+    eta: float = Field(0.5, gt=0, le=5, description="dual step size")
+
+
+RouteRequest.model_rebuild()
 
 
 def _snap_retention(r: float) -> float:
@@ -74,6 +90,17 @@ def route(req: RouteRequest):
     if entry is None:
         raise HTTPException(500, f"no table entry for {key}")
     r, b = entry["route"], entry["baseline"]
+    budget_out = None
+    if req.budget:
+        # Org budget (GAR-PD shadow price): trade quality against carbon/water on the feasible frontier.
+        st = org_budget.BudgetState(**req.budget.model_dump())
+        ch = org_budget.choose(entry, st)
+        r = ch["route"]
+        lam_c, lam_w = org_budget.update(st, r["carbon_g"], r["water_ml"])
+        budget_out = {"reason": ch["reason"], "eco_route_id": entry["route"]["route_id"],
+                      "greenest_route_id": ch["greenest_route_id"], "candidates": ch["candidates"],
+                      "lambda_carbon_used": st.lambda_carbon, "lambda_water_used": st.lambda_water,
+                      "lambda_carbon_next": lam_c, "lambda_water_next": lam_w}
     savings = {k: b[k] - r[k] for k in ("energy_wh", "carbon_g", "water_ml")}
     # NET = gross minus the router's own measured footprint (tiny: signals + dict lookup)
     net = {k: savings[k] - OVERHEAD[k] for k in savings} if OVERHEAD else savings
@@ -89,6 +116,7 @@ def route(req: RouteRequest):
         "net_savings": net,
         "pareto": entry["pareto"],
         "context_gate": ctx,
+        "budget": budget_out,
         "router_latency_ms": round((time.perf_counter() - t0) * 1000, 3),
     }
 

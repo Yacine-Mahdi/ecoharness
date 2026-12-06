@@ -27,4 +27,31 @@ model RouteLog {
   // Router overhead per request, measured with CodeCarbon on ml-service (artifacts/overhead.json)
   overheadCarbonG  Float?
   overheadEnergyWh Float?
+  // Org budget routing (GAR-PD shadow price). Null for requests without an org.
+  orgId            String?
+  org              Org?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  lambdaCarbon     Float?
+  lambdaWater      Float?
+  budgetReason     String?
+  quality          Float?
+  baselineQuality  Float?
+  // Demo simulation rows: kept out of the savings dashboard totals
+  simulated        Boolean  @default(false)
+
+  @@index([orgId, createdAt])
+}
+
+// An organisation with a monthly carbon and water budget. lambda* are the shadow prices (dual
+// variables), updated after every request by ml-service from spend vs the per-request allowance.
+model Org {
+  id               String     @id @default(uuid())
+  createdAt        DateTime   @default(now())
+  name             String
+  carbonBudgetG    Float
+  waterBudgetMl    Float
+  expectedRequests Int
+  eta              Float      @default(0.5)
+  lambdaCarbon     Float      @default(0)
+  lambdaWater      Float      @default(0)
+  logs             RouteLog[]
 }
