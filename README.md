@@ -53,9 +53,12 @@ beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed 
   water, uncertainty-aware routing, an explainable decision graph. Full citations: `REFERENCES.md`.
 
 ## Status of the ML signals
-- Task detection in the running service: keyword rules (`ml-service/ecoharness/signals.py`). A TF-IDF +
-  logistic-regression classifier and a length regressor are trained by `ecoharness/train_signals.py`
-  (Dolly-15k, GSM8K, MBPP; needs internet). If `ecoharness/models/*.joblib` exist, the service uses them.
+- Task detection in the running service: the shipped TF-IDF + logistic-regression classifier
+  (`ml-service/ecoharness/models/task_clf.joblib`), trained on Dolly-15k, GSM8K and MBPP. Macro-F1 is
+  0.820 vs 0.406 for the keyword fallback on the same 1,793-prompt stratified holdout.
+- Output length uses the shipped TF-IDF + Ridge regressor: 51-token MAE (median baseline: 62) and 0.992
+  length-category accuracy. Both metrics are in `ml-service/artifacts/signals_metrics.json`; keyword and
+  heuristic fallbacks remain in `ml-service/ecoharness/signals.py` if the model files are absent.
 - Footprint estimator for models outside the dataset (`footprint_model.py`), GroupKFold by model,
   51 models: R2 0.75 energy / 0.81 carbon / 0.74 water, MAPE 37% / 43% / 41%
   (`ml-service/artifacts/footprint_metrics.json`).

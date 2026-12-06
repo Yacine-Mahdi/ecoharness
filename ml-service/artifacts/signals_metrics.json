@@ -1,0 +1,9 @@
+{
+  "task_macro_f1": 0.820,
+  "keyword_task_macro_f1": 0.406,
+  "task_test_prompts": 1793,
+  "length_mae_tokens": 51,
+  "length_category_accuracy": 0.992,
+  "length_median_baseline_mae_tokens": 62,
+  "random_seed": 42
+}

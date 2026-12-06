@@ -8,6 +8,5 @@ __pycache__/
 .env
 # dataset is committed: data/master_environmental_dataset.csv
 *.parquet
-ml-service/ecoharness/models/
 emissions*.csv
 .DS_Store
