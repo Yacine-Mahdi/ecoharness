@@ -3,28 +3,9 @@
 // UI only: every number comes from the API (which reads the dataset). No LLM call here.
 import { useState } from 'react';
 import DecisionGraph from '../components/DecisionGraph';
-import { Fp, Savings, fmt, getJson } from '../lib/api';
-
-type RouteRes = {
-  signals: { task: string; method?: string; output: { tokens: number; category: string } };
-  route: Fp; baseline: Fp; gar: Fp;
-  gross_savings: Savings;
-  net_savings?: Savings;
-  overhead?: Savings | null;
-  pareto: Fp[];
-  fallback_to_baseline: boolean;
-  router_latency_ms: number;
-  context_gate: null | {
-    decision: string; chunks_total: number; chunks_kept: number;
-    input_tokens_before: number; input_tokens_saved: number; saved_pct: number;
-  };
-};
-
-const METRICS = [
-  ['energy_wh', 'Energy', 'Wh', 2],
-  ['carbon_g', 'Carbon', 'gCO2e', 2],
-  ['water_ml', 'Water', 'mL', 1],
-] as const;
+import ApiError from '../components/ApiError';
+import { Fp, RouteRes, fmt, getJson } from '../lib/api';
+import Waterfall from '../components/Waterfall';
 
 const EXAMPLES = [
   'Write a Python function that reverses a linked list',
@@ -33,42 +14,6 @@ const EXAMPLES = [
   'Why does a superconductor expel magnetic fields?',
   'What is the capital of Tunisia?',
 ];
-
-// Waterfall per metric: baseline bar, then routed bar + measured router overhead.
-// Net saving = baseline - routed - overhead. Overhead is tiny, so it gets a minimum visible width.
-function Waterfall({ res }: { res: RouteRes }) {
-  const net = res.net_savings ?? res.gross_savings;
-  const ov = res.overhead;
-  return (
-    <div className="card">
-      <h3>Savings versus baseline, per query</h3>
-      {METRICS.map(([k, label, unit, d]) => {
-        const b = res.baseline[k], r = res.route[k], o = ov ? ov[k] : 0;
-        const w = (v: number) => `${Math.max(0, Math.min(100, (v / b) * 100))}%`;
-        return (
-          <div key={k} style={{ margin: '14px 0' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
-              <span><b>{label}</b> <span className="muted">{fmt(b, d)} → {fmt(r, d)} {unit}</span></span>
-              <span><b>−{fmt(net[k], d)} {unit}</b> <span className="muted">({b > 0 ? fmt((net[k] / b) * 100) : '0'}% net)</span></span>
-            </div>
-            <div className="bar-track" title={`baseline ${b} ${unit}`}><div className="bar" style={{ width: '100%', background: 'var(--baseline)' }} /></div>
-            <div className="bar-track" style={{ marginTop: 3, background: 'transparent' }}>
-              <div className="bar" style={{ width: w(r), background: 'var(--routed)' }} title={`routed ${r} ${unit}`} />
-              {ov && o > 0 && <div className="bar" style={{ width: w(o), minWidth: 3, background: 'var(--overhead)' }} title={`router overhead ${o} ${unit}`} />}
-            </div>
-          </div>
-        );
-      })}
-      <div className="legend">
-        <span><i style={{ background: 'var(--baseline)' }} />Baseline: GPT-5 (high)</span>
-        <span><i style={{ background: 'var(--routed)' }} />Routed model</span>
-        <span><i style={{ background: 'var(--overhead)' }} />Router overhead (CodeCarbon CPU estimate)</span>
-      </div>
-      {!ov && <p className="tiny" style={{ marginTop: 8 }}>Router overhead not measured yet: savings shown are gross.</p>}
-      {ov && <p className="tiny" style={{ marginTop: 8 }}>Water overhead is not measured (CodeCarbon has no water figure).</p>}
-    </div>
-  );
-}
 
 export default function Playground() {
   const [prompt, setPrompt] = useState(EXAMPLES[0]);
@@ -113,16 +58,16 @@ export default function Playground() {
           <div className="chips">
             {EXAMPLES.map((x) => <button key={x} className="chip" onClick={() => setPrompt(x)}>{x.length > 32 ? x.slice(0, 32) + '…' : x}</button>)}
           </div>
-          <label className="field"><span>Quality floor (share of baseline quality)</span>
-            <div className="seg">
-              {[0.8, 0.9, 0.95].map((v) => <button key={v} className={retention === v ? 'on' : ''} onClick={() => setRetention(v)}>{Math.round(v * 100)}%</button>)}
+          <div className="field"><span id="quality-floor-label">Quality floor (share of baseline quality)</span>
+            <div className="seg" role="group" aria-labelledby="quality-floor-label">
+              {[0.8, 0.9, 0.95].map((v) => <button key={v} aria-pressed={retention === v} className={retention === v ? 'on' : ''} onClick={() => setRetention(v)}>{Math.round(v * 100)}%</button>)}
             </div>
-          </label>
-          <label className="field"><span>Max time to first token</span>
-            <div className="seg">
-              {[['', 'None'], ['10', '10 s'], ['30', '30 s']].map(([v, l]) => <button key={v} className={ttft === v ? 'on' : ''} onClick={() => setTtft(v)}>{l}</button>)}
+          </div>
+          <div className="field"><span id="max-ttft-label">Max time to first token</span>
+            <div className="seg" role="group" aria-labelledby="max-ttft-label">
+              {[['', 'None'], ['10', '10 s'], ['30', '30 s']].map(([v, l]) => <button key={v} aria-pressed={ttft === v} className={ttft === v ? 'on' : ''} onClick={() => setTtft(v)}>{l}</button>)}
             </div>
-          </label>
+          </div>
           <label className="field"><span>Attach a text file (optional)</span>
             <input type="file" accept=".txt,.md,.csv,.json" style={{ fontSize: 13 }} onChange={async (e) => {
               const f = e.target.files?.[0];
@@ -133,7 +78,7 @@ export default function Playground() {
           <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={go} disabled={busy || !prompt.trim()}>
             {busy ? 'Routing…' : 'Route prompt'}
           </button>
-          {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
+          {err && <div style={{ marginTop: 12 }}><ApiError error={err} /></div>}
         </div>
 
         <div>
