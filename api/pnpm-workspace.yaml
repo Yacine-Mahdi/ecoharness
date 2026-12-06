@@ -1,0 +1,12 @@
+# pnpm >= 11 reads settings here, not from .npmrc. The frozen lockfile already pins
+# versions + integrity hashes; disable the default 24h release-age gate that rejects
+# day-old transitive releases (tapable@2.3.6, tinyexec@1.5.0).
+minimumReleaseAge: 0
+
+# pnpm >= 11 blocks dependency build scripts unless explicitly allowed.
+# Prisma needs its postinstall (engine download); scarf is analytics, denied.
+allowBuilds:
+  "@prisma/client": true
+  "@prisma/engines": true
+  prisma: true
+  "@scarf/scarf": false

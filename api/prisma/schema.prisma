@@ -1,0 +1,30 @@
+// Usage ledger: every routed request with baseline vs actual footprint (the proof of savings).
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model RouteLog {
+  id               String   @id @default(uuid())
+  createdAt        DateTime @default(now())
+  task             String
+  lengthCategory   String
+  qualityRetention Float
+  maxTtftS         Float?
+  routeId          String
+  baselineId       String
+  energyWh         Float
+  carbonG          Float
+  waterMl          Float
+  baselineEnergyWh Float
+  baselineCarbonG  Float
+  baselineWaterMl  Float
+  // TODO(omp): fill from CodeCarbon measurement on ml-service (see TASKS.md)
+  overheadCarbonG  Float?
+  overheadEnergyWh Float?
+}
