@@ -7,6 +7,7 @@ import Term, { UnitsKey } from '../components/Term';
 import ApiError from '../components/ApiError';
 import { Fp, RouteRes, fmt, getJson } from '../lib/api';
 import Waterfall from '../components/Waterfall';
+import { SAMPLE_DOC, SAMPLE_DOC_NAME } from '../lib/sample';
 
 const EXAMPLES = [
   'Write a Python function that reverses a linked list',
@@ -46,21 +47,22 @@ export default function Playground() {
     }
   }
 
+  const pct = (k: 'energy_wh' | 'carbon_g' | 'water_ml') => {
+    if (!res) return '–';
+    const net = res.net_savings ?? res.gross_savings;
+    return res.baseline[k] > 0 ? fmt((net[k] / res.baseline[k]) * 100, 0) : '0';
+  };
+
   return (
     <main className="container page">
       <h1 style={{ fontSize: '2rem' }}>Playground</h1>
-      <p className="muted intro">Type a request as your app would send it to an AI model. EcoHarness picks the model, thinking effort and cloud with the
-        smallest environmental footprint that still gives a good enough answer, and shows what that saves. It decides in milliseconds, without calling any AI model.</p>
-      <ol className="how-to">
-        <li>Type a request or pick an example.</li>
-        <li>Choose how good the answer must be, and how long you are willing to wait.</li>
-        <li>Press <b>Route prompt</b>. Hover or tap any <span className="term-q" aria-hidden="true" style={{ display: 'inline-grid' }}>?</span> for an explanation.</li>
-      </ol>
+      <p className="muted intro">Type a request as your app would send it to an AI model. EcoHarness picks the greenest model that is still good enough,
+        in milliseconds, without calling any AI model to decide. Hover or tap <span className="term-q" aria-hidden="true" style={{ display: 'inline-grid' }}>?</span> for explanations.</p>
 
       <div className="grid pg-grid">
         <div className="card" style={{ position: 'sticky', top: 76 }}>
           <label className="field"><span>Your request (prompt)</span>
-            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5} />
+            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} />
           </label>
           <div className="chips">
             {EXAMPLES.map((x) => <button key={x} className="chip" onClick={() => setPrompt(x)}>{x.length > 32 ? x.slice(0, 32) + '…' : x}</button>)}
@@ -75,13 +77,19 @@ export default function Playground() {
               {[['', 'No limit'], ['10', '10 s'], ['30', '30 s']].map(([v, l]) => <button key={v} aria-pressed={ttft === v} className={ttft === v ? 'on' : ''} onClick={() => setTtft(v)}>{l}</button>)}
             </div>
           </div>
-          <label className="field"><span>Attach a text file (optional): only the parts that match your request are sent</span>
-            <input type="file" accept=".txt,.md,.csv,.json" style={{ fontSize: 13 }} onChange={async (e) => {
+          <details className="disclosure-inline" style={{ marginBottom: 14 }} open={!!context}>
+            <summary>Attach a document (optional)</summary>
+            <p className="tiny" style={{ margin: '6px 0' }}>Only the parts of the document that match your request are sent to the model; the rest is filtered out.</p>
+            <input type="file" accept=".txt,.md,.csv,.json" style={{ fontSize: 13, maxWidth: '100%' }} onChange={async (e) => {
               const f = e.target.files?.[0];
               setFileName(f?.name ?? '');
               setContext(f ? await f.text() : '');
             }} />
-          </label>
+            <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="chip" onClick={() => { setContext(SAMPLE_DOC); setFileName(SAMPLE_DOC_NAME); }}>Use a sample document</button>
+              {context && <span className="tiny">Attached: <b>{fileName}</b> <button type="button" className="link-btn" onClick={() => { setContext(''); setFileName(''); }}>remove</button></span>}
+            </div>
+          </details>
           <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} onClick={go} disabled={busy || !prompt.trim()}>
             {busy ? 'Routing…' : 'Route prompt'}
           </button>
@@ -92,55 +100,57 @@ export default function Playground() {
           {!res && (
             <div className="card" style={{ textAlign: 'center', padding: 40 }}>
               <h3>No route yet</h3>
-              <p className="muted small">Pick an example or type a request, then press Route prompt. The chosen model, the saving and the other options appear here.</p>
+              <p className="muted small">Pick an example or type a request, then press Route prompt. The model EcoHarness picks and what it saves appear here.</p>
             </div>
           )}
           {res && (
             <>
-              <div className="grid grid-3">
-                <div className="stat"><div className="stat-label"><Term k="task">Kind of request</Term></div><div className="stat-value" style={{ fontSize: '1.4rem' }}>{res.signals.task.replace('_', ' ')}</div><div className="stat-sub">{res.signals.method === 'tfidf_lr' ? 'detected by a small text classifier' : 'detected by keyword rules'}</div></div>
-                <div className="stat"><div className="stat-label"><Term k="output">Expected answer length</Term></div><div className="stat-value" style={{ fontSize: '1.4rem' }}>{res.signals.output.category}</div><div className="stat-sub">about {res.signals.output.tokens} tokens (≈ {Math.round(res.signals.output.tokens * 0.75)} words)</div></div>
-                <div className="stat"><div className="stat-label">Time EcoHarness took to decide</div><div className="stat-value" style={{ fontSize: '1.4rem' }}>{fmt(res.router_latency_ms, 2)} ms</div><div className="stat-sub">no AI model called to decide</div></div>
-              </div>
-
-              <div className="card" style={{ marginTop: 16 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-                  <h3 style={{ margin: 0 }}><Term k="route">Chosen route</Term> versus the <Term k="baseline">baseline</Term></h3>
-                  {res.fallback_to_baseline
-                    ? <span className="badge warn">No option met your quality and wait limits, so the baseline is kept</span>
-                    : <span className="badge green">At least {Math.round(retention * 100)}% as good as the baseline{ttft ? `, answer starts within ${ttft} s` : ''}</span>}
-                </div>
-                <UnitsKey extra={<> · Quality = benchmark score for this kind of task (1 = perfect) · Wait = seconds before the answer starts</>} />
-                <div className="table-wrap" style={{ marginTop: 8 }}>
-                  <table className="t">
-                    <thead><tr><th></th><th>Model</th><th>Thinking effort</th><th>Cloud</th><th className="num">Quality</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Wait (s)</th></tr></thead>
-                    <tbody>
-                      {([['Baseline', res.baseline, false], ...(res.default_baseline ? [['Popular default', res.default_baseline, false]] : []), ['EcoHarness', res.route, true]] as [string, Fp, boolean][]).map(([l, f, hl]) => {
-                        const x = f as Fp;
-                        return (
-                          <tr key={l as string} className={hl ? 'hl' : ''}>
-                            <td>{l as string}</td><td>{x.route_id}</td><td>{x.reasoning_effort}</td><td>{x.Host}</td>
-                            <td className="num">{fmt(x.quality, 2)}</td><td className="num">{fmt(x.energy_wh, 2)}</td>
-                            <td className="num">{fmt(x.carbon_g, 2)}</td><td className="num">{fmt(x.water_ml, 1)}</td><td className="num">{fmt(x.ttft_s, 1)}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+              <div className="card summary">
+                {res.fallback_to_baseline
+                  ? <span className="badge warn">No option met your quality and wait limits, so the baseline is kept</span>
+                  : <span className="badge green">At least {Math.round(retention * 100)}% as good as GPT-5 (high){ttft ? `, answer starts within ${ttft} s` : ''}</span>}
+                <p className="summary-pick">EcoHarness picked <b>{res.route.route_id}</b></p>
+                <p className="muted small" style={{ margin: 0 }}>
+                  <Term k="effort">thinking effort</Term>: {res.route.reasoning_effort} · <Term k="host">runs on</Term> {res.route.Host}
+                </p>
+                <p className="summary-savings">
+                  <b>{pct('energy_wh')}%</b> less electricity · <b>{pct('carbon_g')}%</b> less carbon · <b>{pct('water_ml')}%</b> less water
+                  <span className="muted small"> than GPT-5 (high)</span>
+                </p>
+                <p className="tiny" style={{ margin: 0 }}>
+                  <Term k="task">Kind of request</Term>: {res.signals.task.replace('_', ' ')} ·{' '}
+                  <Term k="output">Expected answer</Term>: {res.signals.output.category.toLowerCase()}, about {Math.round(res.signals.output.tokens * 0.75)} words ·{' '}
+                  Decided in {fmt(res.router_latency_ms, 2)} ms, no AI model called
+                </p>
                 {res.context_gate && (
-                  <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>
-                    File <b>{fileName}</b>: {res.context_gate.decision} · kept {res.context_gate.chunks_kept}/{res.context_gate.chunks_total} chunks ·{' '}
-                    {res.context_gate.input_tokens_saved} of {res.context_gate.input_tokens_before} input tokens not sent ({res.context_gate.saved_pct}%)
+                  <p className="small" style={{ margin: '10px 0 0' }}>
+                    <span className="badge">Document filtered</span> <b>{fileName}</b>: kept {res.context_gate.chunks_kept} of {res.context_gate.chunks_total} parts,
+                    so {res.context_gate.input_tokens_saved} of {res.context_gate.input_tokens_before} input tokens ({res.context_gate.saved_pct}%) are not sent.
                   </p>
                 )}
               </div>
 
               <div style={{ marginTop: 16 }}><Waterfall res={res} /></div>
 
-              <div className="card">
-                <h3><Term k="pareto">Best trade-off options</Term></h3>
-                <p className="tiny">Each option here is the greenest you can get for its quality: to go greener you must accept lower quality. Highlighted: the one EcoHarness chose.</p>
+              <details className="card disclosure">
+                <summary><b>Show the options compared</b> <span className="muted small">GPT-5 (high), the popular default and the <Term k="pareto">best trade-off options</Term></span></summary>
+                <UnitsKey extra={<> · Quality = benchmark score for this kind of task (1 = perfect) · Wait = seconds before the answer starts</>} />
+                <div className="table-wrap" style={{ marginTop: 8 }}>
+                  <table className="t">
+                    <thead><tr><th></th><th>Model</th><th>Thinking effort</th><th>Cloud</th><th className="num">Quality</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Wait (s)</th></tr></thead>
+                    <tbody>
+                      {([['Baseline', res.baseline, false], ...(res.default_baseline ? [['Popular default', res.default_baseline, false]] : []), ['EcoHarness', res.route, true]] as [string, Fp, boolean][]).map(([l, x, hl]) => (
+                        <tr key={l} className={hl ? 'hl' : ''}>
+                          <td>{l}</td><td>{x.route_id}</td><td>{x.reasoning_effort}</td><td>{x.Host}</td>
+                          <td className="num">{fmt(x.quality, 2)}</td><td className="num">{fmt(x.energy_wh, 2)}</td>
+                          <td className="num">{fmt(x.carbon_g, 2)}</td><td className="num">{fmt(x.water_ml, 1)}</td><td className="num">{fmt(x.ttft_s, 1)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <h4 style={{ margin: '18px 0 4px' }}>Best trade-off options</h4>
+                <p className="tiny" style={{ marginTop: 0 }}>Each option is the greenest you can get for its quality: to go greener you must accept lower quality. Highlighted: the one EcoHarness chose.</p>
                 <div className="table-wrap">
                   <table className="t">
                     <thead><tr><th>Model</th><th>Thinking effort</th><th>Cloud</th><th className="num">Quality</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Wait (s)</th></tr></thead>
@@ -154,19 +164,17 @@ export default function Playground() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </details>
+
+              <details className="card disclosure">
+                <summary><b>Show how the decision was made</b> <span className="muted small"><Term k="graph">decision graph</Term>: the path from your request to the model</span></summary>
+                <p className="tiny">Read left to right: kind of request → benchmark that scores quality for it → model and thinking effort → cloud → chips.
+                  Every option in the dataset is drawn; the green line is the path EcoHarness chose, red is the baseline.</p>
+                <DecisionGraph task={res.signals.task} routeId={res.route.route_id} baselineId={res.baseline.route_id} host={res.route.Host} hardware={res.route.Hardware} />
+              </details>
             </>
           )}
         </div>
-      </div>
-
-      <div className="card" style={{ marginTop: 24 }}>
-        <h3><Term k="graph">How the decision was made</Term></h3>
-        <p className="tiny">Read left to right: kind of request → benchmark that scores quality for it → model and thinking effort → cloud → chips.
-          Every option in the dataset is drawn; the green line is the path EcoHarness chose, red is the baseline.</p>
-        {res
-          ? <DecisionGraph task={res.signals.task} routeId={res.route.route_id} baselineId={res.baseline.route_id} host={res.route.Host} hardware={res.route.Hardware} />
-          : <DecisionGraph />}
       </div>
     </main>
   );

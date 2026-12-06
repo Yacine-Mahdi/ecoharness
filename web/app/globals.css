@@ -164,3 +164,27 @@ th.num .term-tip, td.num .term-tip { left: auto; right: 0; }
 @media (max-width: 640px) {
   .term-tip, th.num .term-tip, td.num .term-tip { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-width: none; }
 }
+
+/* Progressive disclosure: secondary details collapsed by default */
+details.disclosure { margin-top: 16px; }
+details.disclosure > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+details.disclosure > summary::-webkit-details-marker { display: none; }
+details.disclosure > summary::before { content: '▸'; color: var(--brand); font-weight: 700; }
+details.disclosure[open] > summary::before { content: '▾'; }
+details.disclosure[open] > summary { margin-bottom: 12px; }
+details.disclosure-inline > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--brand); }
+details.disclosure-inline { margin-top: 10px; }
+.link-btn { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; cursor: pointer; text-decoration: underline; }
+.seg-sm button { padding: 5px 10px; font-size: 12px; }
+.cache-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.card.summary { display: grid; gap: 8px; }
+.card.summary > .badge { justify-self: start; }
+.summary-pick { font-size: 1.35rem; margin: 2px 0 0; }
+.summary-savings { font-size: 1.05rem; margin: 4px 0; }
+.summary-savings b { color: var(--brand-strong); font-size: 1.25rem; }
+.feature-link { display: block; color: inherit; padding: 4px 0; }
+.feature-link:hover { text-decoration: none; }
+.feature-link:hover h3 { color: var(--brand); }
+.jump { margin: -4px 0 16px; }
+html { scroll-padding-top: 76px; }
+.seg-sm button { white-space: nowrap; }

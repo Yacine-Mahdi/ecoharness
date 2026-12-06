@@ -76,8 +76,25 @@ export default function Dashboard() {
               </div>
             ))}
           </div>
-          <div className="card" style={{ marginTop: 16 }}>
-            <h3>All requests: GPT-5 (high) versus what EcoHarness picked</h3>
+          {t.cache && t.cache.lookups > 0 && (
+            <div className="card" style={{ marginTop: 16 }}>
+              <p className="small" style={{ margin: 0 }}>
+                <span className="badge green">Cache</span>{' '}<b>{t.cache.hits} of {t.cache.lookups}</b> requests were answered from the <Term k="cache">semantic cache</Term>, with no model at all.
+              </p>
+              <details className="disclosure-inline">
+                <summary>Show cache details</summary>
+              <p className="small" style={{ margin: '6px 0 0' }}>
+                {t.cache.hits} of {t.cache.lookups} requests reused an earlier answer ({fmt((t.cache.hits / t.cache.lookups) * 100)}% hit rate on this ledger).
+                Saved on top of routing: <b>{fmt(t.cache.savedEnergyWh - t.cache.overheadEnergyWh, 2)} Wh, {fmt(t.cache.savedCarbonG - t.cache.overheadCarbonG, 2)} gCO2e, {fmt(t.cache.savedWaterMl, 1)} mL</b>,
+                after the cache&apos;s own use ({fmt(t.cache.overheadEnergyWh, 5)} Wh, {fmt(t.cache.overheadCarbonG, 5)} gCO2e, CodeCarbon CPU estimate; water not measured).
+              </p>
+              <p className="tiny" style={{ marginBottom: 0 }}>The breakdown below counts routing only. The hit rate depends on how often your users repeat themselves.</p>
+              </details>
+            </div>
+          )}
+          <details className="card disclosure">
+            <summary><b>Show the breakdown</b> <span className="muted small">GPT-5 (high), the popular default and EcoHarness&apos;s own use, impact by impact</span></summary>
+            <h4 style={{ margin: '0 0 4px' }}>All requests: GPT-5 (high) versus what EcoHarness picked</h4>
             <UnitsKey />
             <div className="table-wrap">
               <table className="t">
@@ -97,21 +114,9 @@ export default function Dashboard() {
               Saved = GPT-5 (high) minus EcoHarness minus <Term k="overhead">EcoHarness&apos;s own use</Term>, measured with CodeCarbon
               (an estimate from CPU and memory power, Tunisian grid). CodeCarbon has no water figure, so the water saving does not subtract it.
             </p>
-          </div>
-          {t.cache && t.cache.lookups > 0 && (
-            <div className="card" style={{ marginTop: 16 }}>
-              <h3><Term k="cache">Semantic cache</Term>: repeated requests answered without any model</h3>
-              <p className="small" style={{ marginTop: 0 }}>
-                {t.cache.hits} of {t.cache.lookups} requests reused an earlier answer ({fmt((t.cache.hits / t.cache.lookups) * 100)}% hit rate on this ledger).
-                Saved on top of routing: <b>{fmt(t.cache.savedEnergyWh - t.cache.overheadEnergyWh, 2)} Wh, {fmt(t.cache.savedCarbonG - t.cache.overheadCarbonG, 2)} gCO2e, {fmt(t.cache.savedWaterMl, 1)} mL</b>,
-                after the cache&apos;s own use ({fmt(t.cache.overheadEnergyWh, 5)} Wh, {fmt(t.cache.overheadCarbonG, 5)} gCO2e, CodeCarbon CPU estimate; water not measured).
-              </p>
-              <p className="tiny" style={{ marginBottom: 0 }}>The table above counts routing only. The hit rate depends on how often your users repeat themselves.</p>
-            </div>
-          )}
           {vd && rowsD.length > 0 && (
-            <div className="card" style={{ marginTop: 16 }}>
-              <h3>Same requests against the <Term k="popularDefault">popular default</Term>: GPT-5 (medium)</h3>
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ margin: '0 0 4px' }}>Same requests against the <Term k="popularDefault">popular default</Term>: GPT-5 (medium)</h4>
               <p className="tiny">A fairer comparison than GPT-5 (high), so the savings are smaller. Covers the {vd.requests} requests logged since this comparison was added.</p>
               <div className="table-wrap">
                 <table className="t">
@@ -128,6 +133,7 @@ export default function Dashboard() {
               </div>
             </div>
           )}
+          </details>
         </>
       )}
     </main>

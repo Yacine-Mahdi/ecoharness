@@ -23,9 +23,8 @@ export default function Landing() {
           <span className="pill">Picks the greenest AI model for each request · no AI call to decide</span>
           <h1>Answers that meet your quality bar. A fraction of the energy, carbon and water.</h1>
           <p className="lead">
-            EcoHarness sits between your app and AI models such as GPT-5, Claude or Gemini. Before any model is called,
-            it picks the model, how hard it thinks and the cloud that runs it, so each request uses the least electricity,
-            carbon and water while the answer stays as good and as fast as you ask. It shows you why.
+            Before any AI model is called, EcoHarness picks the model, how hard it thinks and the cloud that runs it,
+            so each request uses the least electricity, carbon and water while staying as good and as fast as you ask.
           </p>
           <div className="hero-cta">
             <a className="btn btn-primary" href="/playground/">Route a prompt</a>
@@ -70,12 +69,13 @@ export default function Landing() {
       <section className="section" style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div className="container">
           <div className="section-title">
-            <h2>One router, three audiences</h2>
+            <h2>What else it does</h2>
           </div>
-          <div className="grid grid-3">
-            <Feature title="Developers" text="One extra API call before your AI call. Documented, rate-limited, and every answer explains its choice." />
-            <Feature title="Companies" text="A record of every request with its footprint and what GPT-5 (high) would have used, plus monthly carbon and water budgets." />
-            <Feature title="Sustainability teams" text="Electricity, carbon and water side by side, with error margins, against a clearly defined baseline. No black-box score." />
+          <div className="grid grid-4">
+            <Feature href="/budget/" title="Monthly carbon and water budgets" text="Give a team a budget. When it spends too fast, requests switch to greener models; quality never drops below your minimum." />
+            <Feature href="/dashboard/" title="Dashboard of every request" text="Total electricity, carbon and water saved across all requests, against GPT-5 (high) and the popular default GPT-5 (medium)." />
+            <Feature href="/playground/" title="Reuses repeated answers" text="A semantic cache answers a repeated request from memory, so no model runs at all. Try the same prompt twice." />
+            <Feature href="/evaluation/#estimate" title="Estimates unlisted models" text="Estimate the footprint of a model that is not in the dataset, with its typical error on models it never saw." />
           </div>
         </div>
       </section>
@@ -112,16 +112,14 @@ export default function Landing() {
 
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="container">
-          <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-            <h2>See it decide on your own prompt</h2>
-            <p className="muted">Choose how good the answer must be and how long you will wait, then see which model EcoHarness picks and what it saves.</p>
-            <a className="btn btn-primary" href="/playground/">Open the playground</a>
-          </div>
-          <p className="tiny" style={{ marginTop: 16 }}>
-            How the numbers are made: footprints per request come from the dataset (latest measurement 2026-05-18) and are estimates
+          <details className="disclosure-inline">
+            <summary>How the numbers are made</summary>
+          <p className="tiny" style={{ marginTop: 8 }}>
+            Footprints per request come from the dataset (latest measurement 2026-05-18) and are estimates
             that vary between measurements. Answer length is capped at Long (1,500 tokens). Task detection uses a TF-IDF + logistic-regression classifier (macro-F1 0.82), keyword fallback. Router overhead
             is a CodeCarbon CPU/RAM estimate; it has no water figure.
           </p>
+          </details>
         </div>
       </section>
     </main>
@@ -142,6 +140,6 @@ function Step({ n, title, text }: { n: number; title: string; text: string }) {
   return <div className="card"><div className="step-n">{n}</div><h3>{title}</h3><p className="muted small">{text}</p></div>;
 }
 
-function Feature({ title, text }: { title: string; text: string }) {
-  return <div><h3>{title}</h3><p className="muted small">{text}</p></div>;
+function Feature({ title, text, href }: { title: string; text: string; href: string }) {
+  return <a className="feature-link" href={href}><h3>{title} →</h3><p className="muted small">{text}</p></a>;
 }
