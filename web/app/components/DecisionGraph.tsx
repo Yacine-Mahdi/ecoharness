@@ -2,14 +2,13 @@
 // Layered SVG of GET /graph: task -> benchmark -> route -> host -> hardware.
 // No graph lib needed: 5 fixed columns, one row per node, chosen path highlighted.
 import { useEffect, useState } from 'react';
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+import { API } from '../lib/api';
 
 type GNode = { id: string; kind: string; label: string };
 type GLink = { source: string; target: string };
 type Graph = { nodes: GNode[]; links: GLink[] };
 
-const COLS: Record<string, number> = { task: 70, benchmark: 310, route: 620, host: 900, hardware: 1050 };
+const COLS: Record<string, number> = { task: 70, benchmark: 310, route: 620, host: 900, hardware: 1020 };
 const ROW = 18;
 
 export default function DecisionGraph({ task, routeId, baselineId, host, hardware }: {
@@ -19,7 +18,7 @@ export default function DecisionGraph({ task, routeId, baselineId, host, hardwar
   useEffect(() => {
     fetch(`${API}/graph`).then((r) => r.json()).then(setG).catch(() => {});
   }, []);
-  if (!g) return <p>Loading decision graph…</p>;
+  if (!g) return <p className="tiny">Loading decision graph…</p>;
 
   const byKind: Record<string, GNode[]> = {};
   for (const n of g.nodes) (byKind[n.kind] ??= []).push(n);
@@ -49,32 +48,36 @@ export default function DecisionGraph({ task, routeId, baselineId, host, hardwar
   }
 
   return (
-    <div style={{ overflowX: 'auto', border: '1px solid #ddd', borderRadius: 6 }}>
-      <svg viewBox={`0 0 1160 ${H}`} width={1160} height={H} role="img" aria-label="Decision graph">
+    <div style={{ overflowX: 'auto' }}>
+      <svg viewBox={`0 0 1140 ${H}`} width={1140} height={H} role="img" aria-label="Decision graph">
         {g.links.map((l) => {
           const s = pos.get(l.source), t = pos.get(l.target);
           if (!s || !t) return null;
           const on = hiLinks.has(`${l.source}|${l.target}`);
           return <line key={`${l.source}|${l.target}`} x1={s.x} y1={s.y} x2={t.x} y2={t.y}
-            stroke={on ? '#2e7d32' : '#bbb'} strokeWidth={on ? 2 : 0.6} opacity={on ? 1 : 0.35} />;
+            stroke={on ? '#008a17' : '#b9c4bb'} strokeWidth={on ? 2 : 0.6} opacity={on ? 1 : 0.35} />;
         })}
         {g.nodes.map((n) => {
           const p = pos.get(n.id)!;
           const chosen = routeId === n.id.slice(6) && n.kind === 'route';
           const base = baselineId === n.id.slice(6) && n.kind === 'route';
-          const color = chosen ? '#2e7d32' : base ? '#c62828' : hi.has(n.id) ? '#2e7d32' : '#666';
+          const color = chosen ? '#008a17' : base ? '#c62828' : hi.has(n.id) ? '#0a7d2c' : '#56635a';
           return (
             <g key={n.id}>
+              {hi.has(n.id) && <rect x={p.x + 6} y={p.y - 8} width={n.label.length * (n.kind === 'route' ? 6 : 7) + 6} height={15} rx={3} fill="#fff" />}
               <circle cx={p.x} cy={p.y} r={chosen || base ? 5 : 3.5} fill={color} />
               <text x={p.x + 8} y={p.y + 3.5} fontSize={n.kind === 'route' ? 10 : 12}
-                fill={color} fontWeight={chosen || base ? 700 : 400}>{n.label}</text>
+                fill={color} fontWeight={chosen || base ? 700 : 400}
+                stroke="#fff" strokeWidth={3} paintOrder="stroke">{n.label}</text>
             </g>
           );
         })}
       </svg>
-      <p style={{ margin: 4, fontSize: 12, color: '#666' }}>
-        Green = chosen path · red = baseline (GPT-5 high) · grey = all feasible routes in the dataset.
-      </p>
+      <div className="legend" style={{ marginTop: 8 }}>
+        <span><i style={{ background: '#008a17' }} />Chosen path</span>
+        <span><i style={{ background: '#c62828' }} />Baseline: GPT-5 (high)</span>
+        <span><i style={{ background: '#b9c4bb' }} />Other feasible routes</span>
+      </div>
     </div>
   );
 }
