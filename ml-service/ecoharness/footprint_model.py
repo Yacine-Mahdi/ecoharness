@@ -1,4 +1,4 @@
-"""Footprint estimator for models NOT in the dataset (TASKS.md 10).
+"""Footprint estimator for models NOT in the dataset.
 
 Features: generation time (output tokens / tokens-per-s), TTFT, Size category, host CIF/PUE,
 Hardware, Host. Targets: energy_wh, carbon_g, water_ml (log1p, gradient-boosted trees).

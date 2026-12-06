@@ -18,6 +18,8 @@ export type RouteRes = {
   net_savings_vs_default?: Savings | null;
   overhead?: Savings | null;
   pareto: Fp[];
+  // EcoHarness vs always using one popular model, for this request (same floor and TTFT limit)
+  popular_models?: (Fp & { meets_floor: boolean })[];
   fallback_to_baseline: boolean;
   router_latency_ms: number;
   cache?: null | {

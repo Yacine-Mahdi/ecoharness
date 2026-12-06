@@ -1,5 +1,5 @@
 'use client';
-// Offline evaluation (TASKS.md 14/15): baselines table + PGR curve vs the random weak/strong line.
+// Offline evaluation: baselines table + PGR curve vs the random weak/strong line.
 // All numbers come from ml-service artifacts (computed from the dataset), never hardcoded here.
 import { useEffect, useState } from 'react';
 import { ApgrRow, BaselineRow, Evaluation, PgrPoint, fmt, getJson } from '../lib/api';

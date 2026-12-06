@@ -1,4 +1,4 @@
-"""Measure the router's own per-request footprint with CodeCarbon (TASKS.md P1.5).
+"""Measure the router's own per-request footprint with CodeCarbon.
 
 Runs the real /route code path (signals + table lookup) in batches of N=1000 under
 OfflineEmissionsTracker(country_iso_code="TUN"). CodeCarbon ESTIMATES CPU/RAM power

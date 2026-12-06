@@ -11,7 +11,7 @@ Scoring every chunk costs milliseconds on CPU; stopping after the first off-topi
 nothing measurable and would drop files whose relevant part comes late.
 
 Footprint: the dataset gives energy per OUTPUT length only; input tokens enter only through TTFT.
-So we report input tokens saved (exact) and do NOT convert them to Wh/gCO2e/mL here. See TASKS.md.
+So we report input tokens saved (exact) and do NOT convert them to Wh/gCO2e/mL here.
 """
 import re
 

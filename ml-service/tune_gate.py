@@ -1,4 +1,4 @@
-"""Tune context_gate.THRESHOLD on real file + prompt pairs (TASKS.md 12).
+"""Tune context_gate.THRESHOLD on real file + prompt pairs.
 
 10 pairs from this repo, labelled relevant / off-topic by hand. Sweeps the cosine
 threshold and reports file-level keep/drop accuracy. Run: uv run python tune_gate.py
@@ -14,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 PAIRS = [
     ("AGENTS.md", "How do I run the ml-service tests?", True),
     ("AGENTS.md", "What is the capital of France?", False),
-    ("TASKS.md", "What is the P0 demo checklist before the deadline?", True),
+    ("README.md", "What are the data caveats and limitations?", True),
     ("api/prisma/schema.prisma", "Which fields does the RouteLog model store?", True),
     ("api/prisma/schema.prisma", "Write a poem about the sea", False),
     ("docker-compose.yml", "Which port is the web container published on?", True),

@@ -132,6 +132,34 @@ export default function Playground() {
 
               <div style={{ marginTop: 16 }}><Waterfall res={res} /></div>
 
+              {res.popular_models && res.popular_models.length > 0 && (
+                <div className="card" style={{ marginTop: 16 }}>
+                  <h3 style={{ marginTop: 0 }}>Versus always using one popular model</h3>
+                  <p className="tiny" style={{ marginTop: 0 }}>What this request would cost if the app always sent it to the same model.
+                    Saved = how much less EcoHarness&apos;s choice uses ({res.route.route_id}); negative = EcoHarness uses more. &quot;Meets your floor&quot; uses
+                    the same quality floor and wait limit as EcoHarness.</p>
+                  <div className="table-wrap">
+                    <table className="t">
+                      <thead><tr><th>Always use</th><th>Cloud</th><th className="num">Quality</th><th>Meets your floor</th><th className="num">Wh</th>
+                        <th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th></tr></thead>
+                      <tbody>
+                        {res.popular_models.map((m) => {
+                          const pct = (k: 'energy_wh' | 'carbon_g' | 'water_ml') => (1 - res.route[k] / m[k]) * 100;
+                          return (
+                            <tr key={m.route_id} className={m.route_id === res.route.route_id ? 'hl' : ''}>
+                              <td>{m.route_id}</td><td>{m.Host}</td><td className="num">{fmt(m.quality, 2)}</td>
+                              <td>{m.meets_floor ? 'yes' : 'no'}</td><td className="num">{fmt(m.energy_wh, 2)}</td>
+                              <td className="num">{fmt(pct('energy_wh'))}%</td><td className="num">{fmt(pct('carbon_g'))}%</td><td className="num">{fmt(pct('water_ml'))}%</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="tiny" style={{ marginBottom: 0 }}>Same dataset rows as the route itself. All 21 cells: <a href="/evaluation/#vs-models">Evaluation</a>.</p>
+                </div>
+              )}
+
               <details className="card disclosure">
                 <summary><b>Show the options compared</b> <span className="muted small">GPT-5 (high), the popular default and the <Term k="pareto">best trade-off options</Term></span></summary>
                 <UnitsKey extra={<> · Quality = benchmark score for this kind of task (1 = perfect) · Wait = seconds before the answer starts</>} />
