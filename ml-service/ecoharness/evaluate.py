@@ -7,6 +7,8 @@ Writes:
                  accuracy-max, EcoHarness, oracle-footprint (mean footprint known exactly, k_std=0)
   pgr_curve.csv  quality floor sweep: energy share of baseline (x) vs PGR (y) for EcoHarness
   apgr.csv       area under that curve (APGR) for EcoHarness vs a random weak/strong mix
+  model_baselines.csv  EcoHarness vs always sending every request to one popular model (MODEL_BASELINES),
+                 mean over the cells where that model has data; savings can be negative
 
 PGR / APGR adapted from RouteLLM (Ong et al., arXiv:2406.18665):
   PGR = (q_route - q_weak) / (q_strong - q_weak), strong = baseline, weak = lowest-energy route with a
@@ -26,6 +28,10 @@ from ecoharness.router_core import (BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, TASK
                                     route)
 
 IMP = ["energy_wh", "carbon_g", "water_ml"]
+# Popular fixed-model choices an app might hard-code, one per provider family, from the latest window.
+# Chosen because each has all 3 lengths and a score on most task benchmarks (Grok 4 has Short only: skipped).
+MODEL_BASELINES = ["Claude 4.5 Sonnet", "Gemini 2.5 Pro (AI Studio)", "GPT-4.1", "GPT-4o (Nov)", "o3",
+                   "DeepSeek R1 (Azure)", "Llama 4 Maverick", "Grok 3 Fast", "GPT-5 mini (medium)"]
 FLOORS = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
 
 
@@ -63,6 +69,40 @@ def baselines(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
                          "quality_vs_default": float(p["quality"] / dflt["quality"])})
     df = pd.DataFrame(rows)
     return df.groupby("policy", sort=False)[[c for c in df.columns if c not in ("task", "length", "policy")]].mean()
+
+
+def model_baselines(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
+    """EcoHarness (same 90% floor of GPT-5 high) vs always using one popular model.
+    Per cell: the model's footprint and quality, and EcoHarness's. Saving % = 1 - mean(eco) / mean(model) over the
+    same cells (ratio of means: a per-cell mean of % explodes when the model is tiny). Negative = EcoHarness uses more.
+    meets_floor_share = share of cells where the model itself meets the floor; quality_retention is over scored cells."""
+    rows = []
+    for task, length, tok in cells():
+        c = Constraints(task=task, tokens=tok, quality_retention=retention)
+        cand = candidates(routes, c).set_index("route_id")
+        eco = route(routes, c, "ecoharness")
+        base_q = cand.loc[BASELINE_ROUTE, "quality"]
+        for m in MODEL_BASELINES:
+            if m not in cand.index:
+                continue
+            p = cand.loc[m]
+            scored = pd.notna(p["quality"]) and p["quality"] > 0
+            rows.append({"model": m, "host": p["Host"],
+                         **{k: float(p[k]) for k in IMP}, **{f"eco_{k}": float(eco[k]) for k in IMP},
+                         "quality_retention": float(p["quality"] / base_q) if scored else np.nan,
+                         "eco_quality_retention": float(eco["quality"] / base_q) if scored else np.nan,
+                         "meets_floor": bool(p["feasible"]),
+                         "eco_uses_more_energy": float(eco["energy_wh"]) > float(p["energy_wh"])})
+    df = pd.DataFrame(rows)
+    g = df.groupby("model", sort=False)
+    out = g[IMP + [f"eco_{k}" for k in IMP] + ["quality_retention", "eco_quality_retention"]].mean()
+    for k in IMP:
+        out[f"eco_{k}_reduction_pct"] = 100 * (1 - out[f"eco_{k}"] / out[k])
+    out.insert(0, "host", g["host"].first())
+    out["meets_floor_share"] = g["meets_floor"].mean()
+    out["cells"] = g.size()
+    out["cells_eco_uses_more_energy"] = g["eco_uses_more_energy"].sum().astype(int)
+    return out
 
 
 def pgr_curve(routes: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -106,6 +146,9 @@ if __name__ == "__main__":
     b = baselines(routes)
     b.to_csv(f"{out}/baselines.csv")
     print(b.round(2).to_string())
+    mb = model_baselines(routes)
+    mb.to_csv(f"{out}/model_baselines.csv")
+    print(mb.round(2).to_string())
     curve, apgr = pgr_curve(routes)
     curve.to_csv(f"{out}/pgr_curve.csv", index=False)
     apgr.to_csv(f"{out}/apgr.csv", index=False)
