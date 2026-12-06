@@ -1,185 +1,142 @@
 'use client';
-// Playground: prompt + constraints -> route, savings waterfall, Pareto list, decision graph.
-// UI only: every number comes from the API (which reads the dataset). No LLM call here.
-import { useState } from 'react';
-import DecisionGraph from './components/DecisionGraph';
+// Landing page. Every number on it is fetched from the API (offline evaluation over the dataset);
+// nothing is hardcoded. If the API is down the tiles show a dash.
+import { useEffect, useState } from 'react';
+import { API, Evaluation, fmt, getJson } from './lib/api';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+export default function Landing() {
+  const [ev, setEv] = useState<Evaluation | null>(null);
+  useEffect(() => { getJson<Evaluation>('/evaluation').then(setEv).catch(() => {}); }, []);
+  const eco = ev?.baselines.find((b) => b.policy === 'ecoharness');
+  const base = ev?.baselines.find((b) => b.policy === 'baseline');
+  const apgr = ev?.apgr.find((a) => a.policy === 'ecoharness')?.apgr;
 
-type Fp = {
-  route_id: string; Host: string; Hardware: string; reasoning_effort: string;
-  quality: number; energy_wh: number; carbon_g: number; water_ml: number; ttft_s: number;
-};
-type Savings = { energy_wh: number; carbon_g: number; water_ml: number };
-type RouteRes = {
-  signals: { task: string; output: { tokens: number; category: string } };
-  route: Fp; baseline: Fp; gar: Fp;
-  gross_savings: Savings;
-  net_savings?: Savings;
-  overhead?: Savings | null;
-  pareto: Fp[];
-  fallback_to_baseline: boolean;
-  router_latency_ms: number;
-  context_gate: null | {
-    decision: string; chunks_total: number; chunks_kept: number;
-    input_tokens_before: number; input_tokens_saved: number; saved_pct: number;
-  };
-};
-
-const METRICS = [
-  ['energy_wh', 'Energy (Wh)', 2],
-  ['carbon_g', 'Carbon (gCO2e)', 2],
-  ['water_ml', 'Water (mL)', 1],
-] as const;
-
-// Waterfall per metric: baseline bar, then routed bar + measured router overhead on top.
-// Net saving = baseline - routed - overhead. Overhead is tiny, so it gets a minimum visible width.
-function Waterfall({ res }: { res: RouteRes }) {
-  const net = res.net_savings ?? res.gross_savings;
-  const ov = res.overhead;
   return (
-    <div>
-      <h3>Savings vs baseline (per query)</h3>
-      {METRICS.map(([k, label, d]) => {
-        const b = res.baseline[k], r = res.route[k], o = ov ? ov[k] : 0;
-        const w = (v: number) => `${Math.min(100, (v / b) * 100)}%`;
-        return (
-          <div key={k} style={{ margin: '10px 0' }}>
-            <div style={{ fontSize: 13 }}>
-              {label}: baseline {b.toFixed(d)} → routed {r.toFixed(d)}
-              {ov ? ` + router overhead ${o.toFixed(4)}` : ' (overhead not measured yet)'} ·{' '}
-              <b>net saving {net[k].toFixed(d)} ({b > 0 ? ((net[k] / b) * 100).toFixed(1) : '0'}%)</b>
-            </div>
-            <div style={{ background: '#eee', height: 12, width: '100%', borderRadius: 3 }}>
-              <div style={{ background: '#9e9e9e', height: 12, width: '100%', borderRadius: 3 }} />
-            </div>
-            <div style={{ display: 'flex', height: 12, width: '100%', marginTop: 2 }}>
-              <div style={{ background: '#2e7d32', height: 12, width: w(r), borderRadius: 3 }} />
-              {ov && o > 0 && <div style={{ background: '#ef6c00', height: 12, minWidth: 2, width: w(o) }} title={`overhead ${o}`} />}
-            </div>
+    <main>
+      <section className="hero">
+        <div className="container hero-inner">
+          <span className="pill">Pre-route LLM router · no LLM inside the router</span>
+          <h1>Same answers. A fraction of the energy, carbon and water.</h1>
+          <p className="lead">
+            EcoHarness sits between your app and your LLM providers. Before any model is called, it picks the
+            model, reasoning effort and host with the lowest footprint that still meets your quality floor and
+            latency limit, and it shows you why.
+          </p>
+          <div className="hero-cta">
+            <a className="btn btn-primary" href="/playground/">Route a prompt</a>
+            <a className="btn btn-ghost" href="#api">Integrate the API</a>
           </div>
-        );
-      })}
-      <p style={{ fontSize: 12, color: '#666' }}>
-        Grey = baseline · green = routed model · orange = router overhead (CodeCarbon estimate on CPU).
-        {res.fallback_to_baseline && ' No route met the constraints: baseline used, saving 0.'}
-      </p>
+        </div>
+        <div className="container" style={{ marginTop: 40 }}>
+          <div className="grid grid-4">
+            <Stat value={eco ? `−${fmt(eco.energy_wh_reduction_pct)}%` : '–'} label="Energy per query"
+              sub={eco && base ? `${fmt(base.energy_wh, 2)} → ${fmt(eco.energy_wh, 2)} Wh` : ''} />
+            <Stat value={eco ? `−${fmt(eco.carbon_g_reduction_pct)}%` : '–'} label="Carbon per query"
+              sub={eco && base ? `${fmt(base.carbon_g, 2)} → ${fmt(eco.carbon_g, 2)} gCO2e` : ''} />
+            <Stat value={eco ? `−${fmt(eco.water_ml_reduction_pct)}%` : '–'} label="Water per query"
+              sub={eco && base ? `${fmt(base.water_ml, 1)} → ${fmt(eco.water_ml, 1)} mL` : ''} />
+            <Stat value={eco ? `${fmt(Number(eco.quality_retention) * 100)}%` : '–'} label="Quality kept"
+              sub="task benchmark vs baseline" />
+          </div>
+          <p className="tiny" style={{ textAlign: 'center', marginTop: 12 }}>
+            Versus GPT-5 at high reasoning effort, mean over 7 task types × 3 output lengths at a 90% quality floor.
+            Estimates from the MindShift 3.0 environmental dataset. <a href="/evaluation/">See the evaluation</a>.
+          </p>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container">
+          <div className="section-title">
+            <div className="eyebrow">How it works</div>
+            <h2>ML predicts. The decision graph decides.</h2>
+            <p className="muted">The router never calls an LLM to decide. A request is a few lightweight signals and a table lookup.</p>
+          </div>
+          <div className="grid grid-3">
+            <Step n={1} title="Read the prompt" text="Lightweight signals detect the task type (coding, maths, reasoning, writing, long context, tool use) and predict the output length. Attached files are trimmed to the parts that match the prompt." />
+            <Step n={2} title="Search the decision graph" text="Task → benchmark → model and reasoning effort → host → hardware and grid. The search keeps only routes that meet your quality floor and latency limit, then picks the lowest pessimistic footprint (mean + 1 std)." />
+            <Step n={3} title="Route and account" text="You get the route, the Pareto alternatives and the saving versus your baseline in Wh, gCO2e and mL of water, net of the router's own measured footprint. Every request lands in your usage ledger." />
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
+        <div className="container">
+          <div className="section-title">
+            <div className="eyebrow">Who it is for</div>
+            <h2>One router, three audiences</h2>
+          </div>
+          <div className="grid grid-3">
+            <Feature title="Developers" text="A drop-in REST call before your LLM call. Typed OpenAPI docs, rate limiting, and an explainable answer for every route." />
+            <Feature title="Companies" text="A usage ledger of every routed request with baseline versus actual footprint, ready for the dashboard or your own reporting." />
+            <Feature title="Sustainability teams" text="Energy, carbon and water side by side, with uncertainty, against a clearly defined baseline. No black-box score." />
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container grid grid-2" style={{ alignItems: 'center' }}>
+          <div>
+            <div className="eyebrow">Why EcoHarness</div>
+            <h2>More levers than a model picker</h2>
+            <ul className="muted" style={{ paddingLeft: 18 }}>
+              <li><b>Reasoning effort</b> and <b>host</b> are routing choices, not just the model. Effort is the biggest lever in the data.</li>
+              <li><b>Three impacts</b>: energy, carbon and water, not carbon alone.</li>
+              <li><b>Uncertainty-aware</b>: routes on a pessimistic estimate and flags savings that are within the noise.</li>
+              <li><b>Explainable</b>: the chosen path is drawn on the decision graph.</li>
+              <li><b>Costs less than it saves</b>: the router&apos;s own footprint is measured with CodeCarbon and subtracted.</li>
+            </ul>
+            {apgr && <p className="small muted">Quality-gap recovered (APGR, adapted from RouteLLM): <b>{fmt(apgr, 2)}</b> versus 0.50 for a random mix.</p>}
+          </div>
+          <div id="api">
+            <div className="eyebrow">Integrate in one call</div>
+            <pre className="code">{`curl -X POST ${API}/route \\
+  -H 'content-type: application/json' \\
+  -d '{
+    "prompt": "Write a Python function that merges two sorted lists",
+    "quality_retention": 0.9,
+    "max_ttft_s": 10
+  }'`}
+<span className="c">{`
+# → route (model, effort, host), baseline, pareto alternatives,
+#   gross_savings, overhead, net_savings (Wh, gCO2e, mL)`}</span></pre>
+            <p className="small"><a href={`${API}/docs`}>Open the API reference →</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" style={{ paddingTop: 0 }}>
+        <div className="container">
+          <div className="card" style={{ textAlign: 'center', padding: 36 }}>
+            <h2>See it decide on your own prompt</h2>
+            <p className="muted">Set a quality floor and a latency limit, then watch the route, the savings and the decision graph.</p>
+            <a className="btn btn-primary" href="/playground/">Open the playground</a>
+          </div>
+          <p className="tiny" style={{ marginTop: 16 }}>
+            Methodology: per-query footprints come from the dataset (latest measurement 2026-05-18) and are estimates with
+            a large spread. Output length is capped at Long (1,500 tokens). Task detection uses keyword rules. Router overhead
+            is a CodeCarbon CPU/RAM estimate; it has no water figure.
+          </p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Stat({ value, label, sub }: { value: string; label: string; sub?: string }) {
+  return (
+    <div className="stat">
+      <div className="stat-value">{value}</div>
+      <div className="stat-label">{label}</div>
+      {sub && <div className="stat-sub">{sub}</div>}
     </div>
   );
 }
 
-export default function Home() {
-  const [prompt, setPrompt] = useState('Write a Python function that reverses a linked list');
-  const [retention, setRetention] = useState(0.9);
-  const [ttft, setTtft] = useState(''); // '' = no limit
-  const [res, setRes] = useState<RouteRes | null>(null);
-  const [err, setErr] = useState('');
-  const [context, setContext] = useState('');
-  const [fileName, setFileName] = useState('');
+function Step({ n, title, text }: { n: number; title: string; text: string }) {
+  return <div className="card"><div className="step-n">{n}</div><h3>{title}</h3><p className="muted small">{text}</p></div>;
+}
 
-  async function go() {
-    setErr('');
-    try {
-      const r = await fetch(`${API}/route`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          prompt,
-          quality_retention: retention,
-          max_ttft_s: ttft ? Number(ttft) : undefined,
-          context: context || undefined,
-        }),
-      });
-      if (!r.ok) throw new Error(await r.text());
-      setRes(await r.json());
-    } catch (e) {
-      setErr(String(e));
-    }
-  }
-
-  const row = (label: string, f: Fp, bold = false) => (
-    <tr style={bold ? { fontWeight: 700 } : undefined}>
-      <td>{label}</td><td>{f.route_id}</td><td>{f.Host}</td><td>{f.quality.toFixed(2)}</td>
-      <td>{f.energy_wh.toFixed(2)}</td><td>{f.carbon_g.toFixed(2)}</td><td>{f.water_ml.toFixed(1)}</td>
-      <td>{f.ttft_s.toFixed(1)}</td>
-    </tr>
-  );
-
-  return (
-    <main style={{ maxWidth: 1180, margin: '0 auto', padding: 16, fontFamily: 'system-ui, sans-serif' }}>
-      <h1>EcoHarness</h1>
-      <p>Pre-route, sustainability-aware LLM router. No LLM call inside the router. <a href="/dashboard/">Org dashboard →</a> · <a href="/evaluation/">Offline evaluation →</a></p>
-      <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={4} style={{ width: '100%' }} />
-      <fieldset style={{ border: '1px solid #ddd', borderRadius: 6, margin: '8px 0' }}>
-        <legend style={{ fontSize: 13 }}>Constraints</legend>
-        <label style={{ marginRight: 16 }}>
-          Quality floor (share of baseline):{' '}
-          <select value={retention} onChange={(e) => setRetention(Number(e.target.value))}>
-            <option value={0.8}>0.80</option>
-            <option value={0.9}>0.90</option>
-            <option value={0.95}>0.95</option>
-          </select>
-        </label>
-        <label>
-          Max TTFT:{' '}
-          <select value={ttft} onChange={(e) => setTtft(e.target.value)}>
-            <option value="">none</option>
-            <option value="10">10 s</option>
-            <option value="30">30 s</option>
-          </select>
-        </label>
-      </fieldset>
-      <p>
-        Attach a text file (optional):{' '}
-        <input type="file" accept=".txt,.md,.csv,.json" onChange={async (e) => {
-          const f = e.target.files?.[0];
-          setFileName(f?.name ?? '');
-          setContext(f ? await f.text() : '');
-        }} />
-      </p>
-      <button onClick={go}>Route</button>
-      {err && <pre style={{ color: 'crimson', whiteSpace: 'pre-wrap' }}>{err}</pre>}
-      {res && (
-        <section>
-          <p>
-            Task: <b>{res.signals.task}</b> · predicted output: {res.signals.output.tokens} tokens
-            ({res.signals.output.category}) · router decision took {res.router_latency_ms} ms
-          </p>
-          {res.context_gate && (
-            <p>
-              File {fileName}: <b>{res.context_gate.decision}</b> · kept {res.context_gate.chunks_kept}/
-              {res.context_gate.chunks_total} chunks · {res.context_gate.input_tokens_saved} of{' '}
-              {res.context_gate.input_tokens_before} input tokens not sent ({res.context_gate.saved_pct}%)
-            </p>
-          )}
-          <table cellPadding={6} style={{ borderCollapse: 'collapse' }}>
-            <thead><tr><th></th><th>Model</th><th>Host</th><th>Quality</th><th>Wh</th><th>gCO2e</th><th>mL water</th><th>TTFT s</th></tr></thead>
-            <tbody>{row('Baseline', res.baseline)}{row('EcoHarness', res.route, true)}</tbody>
-          </table>
-          <Waterfall res={res} />
-          <h3>Pareto-efficient candidates (quality vs footprint)</h3>
-          <table cellPadding={6} style={{ borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead><tr><th>Model</th><th>Host</th><th>Effort</th><th>Quality</th><th>Wh</th><th>gCO2e</th><th>mL</th><th>TTFT s</th></tr></thead>
-            <tbody>
-              {res.pareto.map((p) => (
-                <tr key={p.route_id} style={p.route_id === res.route.route_id ? { fontWeight: 700, background: '#e8f5e9' } : undefined}>
-                  <td>{p.route_id}</td><td>{p.Host}</td><td>{p.reasoning_effort}</td><td>{p.quality.toFixed(2)}</td>
-                  <td>{p.energy_wh.toFixed(2)}</td><td>{p.carbon_g.toFixed(2)}</td><td>{p.water_ml.toFixed(1)}</td><td>{p.ttft_s.toFixed(1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <h3>Decision graph</h3>
-          <DecisionGraph task={res.signals.task} routeId={res.route.route_id} baselineId={res.baseline.route_id}
-            host={res.route.Host} hardware={res.route.Hardware} />
-        </section>
-      )}
-      {!res && (
-        <section>
-          <h3>Decision graph</h3>
-          <DecisionGraph />
-        </section>
-      )}
-    </main>
-  );
+function Feature({ title, text }: { title: string; text: string }) {
+  return <div><h3>{title}</h3><p className="muted small">{text}</p></div>;
 }
