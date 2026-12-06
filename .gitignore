@@ -10,3 +10,4 @@ __pycache__/
 *.parquet
 emissions*.csv
 .DS_Store
+.unslop-anything/
