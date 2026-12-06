@@ -1,0 +1,72 @@
+{
+  "hosts": {
+    "AWS": {
+      "CIF": 0.3,
+      "PUE": 1.14,
+      "hardware": [
+        "DGX H200/H100"
+      ]
+    },
+    "Anthropic": {
+      "CIF": 0.3,
+      "PUE": 1.14,
+      "hardware": [
+        "DGX H200/H100"
+      ]
+    },
+    "Azure": {
+      "CIF": 0.34,
+      "PUE": 1.12,
+      "hardware": [
+        "DGX A100",
+        "DGX H200/H100"
+      ]
+    },
+    "DeepSeek": {
+      "CIF": 0.6,
+      "PUE": 1.27,
+      "hardware": [
+        "DGX H800"
+      ]
+    },
+    "Google": {
+      "CIF": 0.231,
+      "PUE": 1.09,
+      "hardware": [
+        "TPU V6e"
+      ]
+    },
+    "xAI": {
+      "CIF": 0.385,
+      "PUE": 1.5,
+      "hardware": [
+        "DGX H200/H100"
+      ]
+    }
+  },
+  "sizes": [
+    "Nano",
+    "Micro",
+    "Small",
+    "Medium",
+    "Large"
+  ],
+  "ranges": {
+    "tokens": [
+      300.0,
+      1500.0
+    ],
+    "tokens_per_s": [
+      14.0,
+      362.0
+    ],
+    "ttft_s": [
+      0.45,
+      121.82
+    ],
+    "gen_time_s": [
+      1.2875536480686696,
+      107.14285714285714
+    ]
+  }
+}

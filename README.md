@@ -86,7 +86,11 @@ The first 100 requests stayed under budget; the last 20 ran on the budget guard.
   heuristic fallbacks remain in `ml-service/ecoharness/signals.py` if the model files are absent.
 - Footprint estimator for models outside the dataset (`footprint_model.py`), GroupKFold by model,
   51 models: R2 0.75 energy / 0.81 carbon / 0.74 water, MAPE 37% / 43% / 41%
-  (`ml-service/artifacts/footprint_metrics.json`).
+  (`ml-service/artifacts/footprint_metrics.json`). Served by `POST /estimate` and the "Estimate a model
+  not in the dataset" box on `/evaluation/`: give host, hardware, size, tokens/s, TTFT and output length,
+  get energy/carbon/water with a band of +/- the MAPE above. Host CIF/PUE come from the dataset; inputs
+  outside the training range are flagged (`artifacts/footprint_domain.json`). Results are labelled as
+  estimates, and the router never decides on them: it routes only on measured dataset rows.
 
 ## Screenshots
 | Landing | Playground | Evaluation |
@@ -94,6 +98,8 @@ The first 100 requests stayed under budget; the last 20 ran on the budget guard.
 | ![Landing](docs/img/landing.png) | ![Playground](docs/img/playground.png) | ![Evaluation](docs/img/evaluation.png) |
 
 Organisation budget (`/budget/`): ![Budget](docs/img/budget.png)
+
+Footprint estimator (`/evaluation/`): ![Estimator](docs/img/estimator.png)
 
 Pages: `/` (product page), `/playground/` (route a prompt), `/dashboard/` (usage ledger), `/budget/` (org carbon/water budget), `/evaluation/` (offline results).
 Every number on every page comes from the API, which reads the dataset.

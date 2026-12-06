@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ApgrRow, BaselineRow, Evaluation, PgrPoint, fmt, getJson } from '../lib/api';
 import ApiError from '../components/ApiError';
+import FootprintEstimator from '../components/FootprintEstimator';
 
 
 type Baseline = BaselineRow;
@@ -93,6 +94,7 @@ export default function EvaluationPage() {
           </div>
         </>
       )}
+      <FootprintEstimator />
     </main>
   );
 }

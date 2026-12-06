@@ -8,7 +8,7 @@ model appears in both train and test — the estimator must generalise to unseen
 not memorise seen ones. Metrics: MAPE and R2 per target, averaged over folds.
 
   python -m ecoharness.footprint_model artifacts/routes.parquet artifacts
-Writes models/footprint_est.joblib and artifacts/footprint_metrics.json.
+Writes models/footprint_est.joblib, artifacts/footprint_metrics.json and artifacts/footprint_domain.json.
 Predictions are estimates for unseen models; every measured number still comes from the dataset.
 """
 import json
@@ -41,6 +41,19 @@ def features(df: pd.DataFrame) -> pd.DataFrame:
 
 def base_model(route_id: str) -> str:
     return re.sub(r"\s*\([^)]*\)", "", route_id).strip()
+
+
+def domain(x: pd.DataFrame) -> dict:
+    """Input domain the estimator was trained on: valid hosts (with their latest CIF/PUE from the
+    dataset), hardware, sizes, and numeric ranges. /estimate flags inputs outside it."""
+    last = x.sort_values("route_id").groupby("Host")[["CIF", "PUE"]].last()
+    return {
+        "hosts": {h: {"CIF": float(r.CIF), "PUE": float(r.PUE),
+                      "hardware": sorted(x.loc[x["Host"] == h, "Hardware"].unique().tolist())}
+                  for h, r in last.iterrows()},
+        "sizes": list(SIZE_ORDER),
+        "ranges": {c: [float(x[c].min()), float(x[c].max())] for c in ("tokens", "tokens_per_s", "ttft_s", "gen_time_s")},
+    }
 
 
 def build_estimator():
@@ -82,6 +95,7 @@ def main() -> None:
     models = Path(__file__).parent / "models"
     models.mkdir(exist_ok=True)
     joblib.dump(final, models / "footprint_est.joblib")
+    (out_dir / "footprint_domain.json").write_text(json.dumps(domain(x), indent=2) + "\n")
     (out_dir / "footprint_metrics.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
 

@@ -133,6 +133,10 @@ For the demo video: open `/budget/`, create the demo org, press "Simulate 50" tw
 the gauges fill to the pace marker, grey (higher-quality) bars thin out, and after request 100 every bar is the
 budget guard (dark green). The Prisma schema changed: `docker compose up` runs `prisma db push`, nothing else to do.
 
+## Footprint estimator in the app: done
+`POST /estimate` + "Estimate a model not in the dataset" box at the bottom of `/evaluation/`. Optional demo beat:
+press "Estimate footprint" on the prefilled hypothetical model and point at the ±37-43% error band (GroupKFold).
+
 ## Submission checklist (owner: whoever submits)
 - [x] Public GitHub repo
 - [x] README with run steps (verify after P0.1)

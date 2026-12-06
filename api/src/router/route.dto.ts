@@ -27,3 +27,33 @@ export class RouteRequestDto {
   @IsOptional() @IsString()
   org_id?: string;
 }
+
+export class EstimateRequestDto {
+  @ApiPropertyOptional({ example: 'Unlisted model', description: 'Label only' })
+  @IsOptional() @IsString()
+  model_name?: string;
+
+  @ApiProperty({ example: 'Azure', description: 'A host from the dataset (CIF/PUE come from the dataset)' })
+  @IsString()
+  host: string;
+
+  @ApiProperty({ example: 'DGX H200/H100' })
+  @IsString()
+  hardware: string;
+
+  @ApiPropertyOptional({ example: 'Medium', description: 'Nano, Micro, Small, Medium, Large' })
+  @IsOptional() @IsString()
+  size?: string;
+
+  @ApiProperty({ example: 100, description: 'Measured output speed, tokens/s' })
+  @IsNumber() @Min(0.001)
+  tokens_per_s: number;
+
+  @ApiProperty({ example: 2, description: 'Measured time to first token, s' })
+  @IsNumber() @Min(0)
+  ttft_s: number;
+
+  @ApiPropertyOptional({ example: 1000, description: 'Output tokens to estimate for' })
+  @IsOptional() @IsNumber() @Min(1)
+  output_tokens?: number;
+}
