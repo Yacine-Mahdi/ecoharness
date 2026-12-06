@@ -1,0 +1,2 @@
+# Same as api/pnpm-workspace.yaml: frozen lockfile pins integrity; disable the 24h gate.
+minimumReleaseAge: 0
