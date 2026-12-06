@@ -41,8 +41,8 @@ Team **Résonance**
 - Yacine MAHDI
 
 ## Demo and slides
-- Demo video: [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
-- Slides: **TODO: add link**
+- Demo video: [EcoHarness_demo.mp4](docs/demo/EcoHarness_demo.mp4) in this repo (2:33, 1080p, captions, no audio), also in the [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
+- Slides: [EcoHarness_Resonance.pdf](docs/slides/EcoHarness_Resonance.pdf) (PowerPoint source: [EcoHarness_Resonance.pptx](docs/slides/EcoHarness_Resonance.pptx))
 
 Demo flow: landing page, then the Playground (type a coding prompt, see the detected task and length, the
 chosen route, the savings waterfall with the router overhead, and the same request priced on 9 popular models), then raise the quality floor from 0.90
@@ -104,6 +104,10 @@ Dependencies and lockfiles: `ml-service/pyproject.toml` + `uv.lock`, `api/packag
 
 ## How the router works
 **ML predicts, the graph decides.**
+
+<p align="center"><img src="docs/img/pipeline.png" alt="Request flow: prompt, pre-route signals (task, length, footprint), EcoHarness router under quality, latency and budget constraints, route pool, greener route" width="900"></p>
+
+<sub>Example from `route_table.json`: coding, Short answer, 90% quality floor. Footprint figures from `master_environmental_dataset.csv`; router + idle cost from `idle.json` (CodeCarbon estimate).</sub>
 
 1. **Predict the task** (coding, math, reasoning, writing, long context, tool use, general) with a TF-IDF +
    logistic-regression classifier trained on Dolly-15k, GSM8K and MBPP. Macro-F1 **0.820** vs 0.406 for a
