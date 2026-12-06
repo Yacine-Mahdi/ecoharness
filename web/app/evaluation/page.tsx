@@ -62,11 +62,12 @@ export default function EvaluationPage() {
       <h1 style={{ fontSize: '2rem' }}>How well does it work?</h1>
       <p className="muted intro">We replayed every combination of 7 kinds of request × 3 answer lengths through EcoHarness and through other ways
         of choosing a model, with answers required to be at least 90% as good as GPT-5 (high). Every figure is computed from the dataset.</p>
+      <p className="small jump">Jump to: <a href="#results">Results</a> · <a href="#quality-energy">Quality for the energy spent</a> · <a href="#estimate">Estimate a model not in the dataset</a></p>
       {err && <ApiError error={err} />}
       {!d && !err && <p className="muted">Loading…</p>}
       {d && (
         <>
-          <div className="card">
+          <div className="card" id="results">
             <h3>EcoHarness versus other ways of choosing a model</h3>
             <UnitsKey extra={<> · Quality kept = benchmark score as a share of GPT-5 (high)</>} />
             <div className="table-wrap">
@@ -94,7 +95,7 @@ export default function EvaluationPage() {
               EcoHarness on this data, because electricity, carbon and water move together; EcoHarness adds water, thinking effort, cloud choice and uncertainty.
             </p>
           </div>
-          <div className="card">
+          <div className="card" id="quality-energy">
             <h3><Term k="pgr">How much quality you keep for the energy you spend</Term></h3>
             <p className="tiny">Left to right: share of GPT-5 (high)&apos;s electricity used. Bottom to top: share of the quality gap between the cheapest model and GPT-5 (high) recovered.
               Higher and further left is better. The dashed line is a random mix of a cheap and a strong model. Metric (PGR/APGR) adapted from RouteLLM.</p>
@@ -102,7 +103,7 @@ export default function EvaluationPage() {
           </div>
         </>
       )}
-      <FootprintEstimator />
+      <div id="estimate"><FootprintEstimator /></div>
     </main>
   );
 }

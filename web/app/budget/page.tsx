@@ -94,10 +94,8 @@ export default function Budget() {
     <main className="container page">
       <h1 style={{ fontSize: '2rem' }}>Monthly carbon and water budget</h1>
       <p className="muted" style={{ maxWidth: 820 }}>
-        Give a team a monthly carbon and water budget. While it is on track, each request gets the best-quality model it can afford.
-        When it spends too fast, EcoHarness switches to greener models, and once the budget is used up every request takes the greenest
-        model that is still good enough. Answers never drop below the minimum quality (90% of GPT-5 (high)).
-        Simulate requests below to watch it happen. Idea from GAR-PD (Sheshanarayana et al., 2026); every footprint comes from the dataset.
+        Give a team a monthly carbon and water budget. When it spends too fast, EcoHarness switches to greener models; answers never drop
+        below the minimum quality. Press <b>Simulate 10 requests</b> to watch it happen. Idea from GAR-PD (Sheshanarayana et al., 2026).
       </p>
       {err && <ApiError error={err} />}
 
@@ -167,8 +165,8 @@ export default function Budget() {
           </div>
 
           {n > 0 && (
-            <div className="card" style={{ marginTop: 16 }}>
-              <h3>Last requests</h3>
+            <details className="card disclosure">
+              <summary><b>Show the last requests</b> <span className="muted small">which model each request got, and why</span></summary>
               <div className="table-wrap">
                 <table className="t">
                   <thead><tr><th>#</th><th>Kind of request</th><th>Model picked</th><th>Why</th><th className="num">Quality vs GPT-5 (high)</th><th className="num">g CO2e</th><th className="num">mL water</th><th className="num">Budget pressure</th></tr></thead>
@@ -188,7 +186,7 @@ export default function Budget() {
                 Footprints are dataset averages; EcoHarness plans for a bad case (average + one standard deviation). Simulated requests are not
                 counted on the dashboard. Spending resets each calendar month (UTC).
               </p>
-            </div>
+            </details>
           )}
         </>
       )}
