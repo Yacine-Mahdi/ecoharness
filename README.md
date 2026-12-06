@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/logo.png" alt="EcoHarness: route before you generate" width="420"></p>
+
 # EcoHarness
 
 A pre-route, sustainability-aware LLM router (MindShift 3.0, GDSC ENET'Com).
