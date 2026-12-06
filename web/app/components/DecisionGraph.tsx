@@ -2,7 +2,7 @@
 // Layered SVG of GET /graph: task -> benchmark -> route -> host -> hardware.
 // No graph lib needed: 5 fixed columns, one row per node, chosen path highlighted.
 import { useEffect, useState } from 'react';
-import { API } from '../lib/api';
+import { getJson } from '../lib/api';
 
 type GNode = { id: string; kind: string; label: string };
 type GLink = { source: string; target: string };
@@ -15,9 +15,11 @@ export default function DecisionGraph({ task, routeId, baselineId, host, hardwar
   task?: string; routeId?: string; baselineId?: string; host?: string; hardware?: string;
 }) {
   const [g, setG] = useState<Graph | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
-    fetch(`${API}/graph`).then((r) => r.json()).then(setG).catch(() => {});
+    getJson<Graph>('/graph').then(setG).catch(() => setUnavailable(true));
   }, []);
+  if (unavailable) return <p className="error" role="alert">Decision graph unavailable</p>;
   if (!g) return <p className="tiny">Loading decision graph…</p>;
 
   const byKind: Record<string, GNode[]> = {};
@@ -49,6 +51,7 @@ export default function DecisionGraph({ task, routeId, baselineId, host, hardwar
 
   return (
     <div style={{ overflowX: 'auto' }}>
+      <p className="tiny graph-scroll-hint">Scroll sideways to explore all routes →</p>
       <svg viewBox={`0 0 1140 ${H}`} width={1140} height={H} role="img" aria-label="Decision graph">
         {g.links.map((l) => {
           const s = pos.get(l.source), t = pos.get(l.target);

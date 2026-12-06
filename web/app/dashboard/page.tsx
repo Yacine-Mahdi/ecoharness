@@ -4,6 +4,7 @@
 // does not measure water, so water savings are gross).
 import { useEffect, useState } from 'react';
 import { fmt, getJson } from '../lib/api';
+import ApiError from '../components/ApiError';
 
 type Totals = {
   requests: number;
@@ -31,7 +32,7 @@ export default function Dashboard() {
     <main className="container page">
       <h1 style={{ fontSize: '2rem' }}>Organisation dashboard</h1>
       <p className="muted">Every routed request is written to the usage ledger with its baseline and actual footprint.</p>
-      {err && <p className="error">{err}</p>}
+      {err && <ApiError error={err} />}
       {!t && !err && <p className="muted">Loading…</p>}
       {t && t.requests === 0 && (
         <div className="card" style={{ textAlign: 'center', padding: 40 }}>

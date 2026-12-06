@@ -3,6 +3,7 @@
 // All numbers come from ml-service artifacts (computed from the dataset), never hardcoded here.
 import { useEffect, useState } from 'react';
 import { ApgrRow, BaselineRow, Evaluation, PgrPoint, fmt, getJson } from '../lib/api';
+import ApiError from '../components/ApiError';
 
 
 type Baseline = BaselineRow;
@@ -57,7 +58,7 @@ export default function EvaluationPage() {
     <main className="container page">
       <h1 style={{ fontSize: '2rem' }}>Offline evaluation</h1>
       <p className="muted">Mean over 7 task types × 3 output lengths at a 90% quality floor, computed from the dataset.</p>
-      {err && <p className="error">{err}</p>}
+      {err && <ApiError error={err} />}
       {!d && !err && <p className="muted">Loading…</p>}
       {d && (
         <>
