@@ -46,7 +46,7 @@ code, pre { font-family: var(--mono); font-size: 13px; }
 .header .container { display: flex; align-items: center; gap: 24px; height: 60px; }
 .logo { display: flex; align-items: center; gap: 8px; font-weight: 750; color: var(--text); font-size: 17px; }
 .logo:hover { text-decoration: none; }
-.logo-mark { width: 26px; height: 26px; border-radius: 8px; background: var(--brand); display: grid; place-items: center; color: #fff; font-size: 14px; }
+.logo-mark { width: 28px; height: 28px; flex: none; display: block; }
 .nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
 .nav a { color: var(--text-2); padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; }
 .nav a:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }

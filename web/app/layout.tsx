@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="header">
           <div className="container">
-            <a href="/" className="logo"><span className="logo-mark"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2v12M3 8h9m0 0V4m0 4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /><circle cx="3" cy="2" r="1.5" fill="currentColor" /><circle cx="12" cy="4" r="1.5" fill="currentColor" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /></svg></span>EcoHarness</a>
+            <a href="/" className="logo"><svg className="logo-mark" width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#0A7D2C" /><path d="M26 74 C 26 40, 50 24, 78 22 C 78 52, 60 76, 26 74 Z" fill="#FFFFFF" /><path d="M26 74 L 70 30" stroke="#0A7D2C" strokeWidth="4" strokeLinecap="round" /><path d="M44 56 L 44 40 M52 48 L 64 48 M38 62 L 52 62" stroke="#0A7D2C" strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="40" r="3.5" fill="#0A7D2C" /><circle cx="64" cy="48" r="3.5" fill="#0A7D2C" /><circle cx="52" cy="62" r="3.5" fill="#0A7D2C" /></svg><span><span style={{ color: 'var(--brand)' }}>Eco</span>Harness</span></a>
             <nav className="nav">
               <a href="/playground/">Playground</a>
               <a href="/dashboard/">Dashboard</a>
