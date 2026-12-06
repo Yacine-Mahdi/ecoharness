@@ -7,6 +7,21 @@ export type Fp = {
 };
 export type Savings = { energy_wh: number; carbon_g: number; water_ml: number };
 
+export type RouteRes = {
+  signals: { task: string; method?: string; output: { tokens: number; category: string } };
+  route: Fp; baseline: Fp; gar: Fp;
+  gross_savings: Savings;
+  net_savings?: Savings;
+  overhead?: Savings | null;
+  pareto: Fp[];
+  fallback_to_baseline: boolean;
+  router_latency_ms: number;
+  context_gate: null | {
+    decision: string; chunks_total: number; chunks_kept: number;
+    input_tokens_before: number; input_tokens_saved: number; saved_pct: number;
+  };
+};
+
 export type BaselineRow = {
   policy: string; energy_wh: string; carbon_g: string; water_ml: string; quality_retention: string;
   energy_wh_reduction_pct: string; carbon_g_reduction_pct: string; water_ml_reduction_pct: string;
@@ -19,6 +34,22 @@ export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, init);
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return r.json() as Promise<T>;
+}
+
+export function describeError(e: unknown): string {
+  const raw = String(e);
+  if (/Failed to fetch|NetworkError|Load failed/.test(raw)) {
+    return `Can't reach the EcoHarness API at ${API}. Is docker compose up running?`;
+  }
+  const http = raw.match(/^Error: (\d{3})\s+([\s\S]*)$/);
+  if (!http) return raw;
+  let detail = http[2];
+  try {
+    const body = JSON.parse(detail);
+    detail = body.message ?? body.detail ?? detail;
+    if (Array.isArray(detail)) detail = detail.join(', ');
+  } catch { /* Keep non-JSON response bodies as received. */ }
+  return `EcoHarness API returned ${http[1]}: ${detail}`;
 }
 
 export const fmt = (v: number | string | null | undefined, d = 1) =>

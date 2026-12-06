@@ -3,10 +3,14 @@
 // nothing is hardcoded. If the API is down the tiles show a dash.
 import { useEffect, useState } from 'react';
 import { API, Evaluation, fmt, getJson } from './lib/api';
+import LiveRouteExample from './components/LiveRouteExample';
 
 export default function Landing() {
   const [ev, setEv] = useState<Evaluation | null>(null);
-  useEffect(() => { getJson<Evaluation>('/evaluation').then(setEv).catch(() => {}); }, []);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    getJson<Evaluation>('/evaluation').then(setEv).catch(() => setUnavailable(true));
+  }, []);
   const eco = ev?.baselines.find((b) => b.policy === 'ecoharness');
   const base = ev?.baselines.find((b) => b.policy === 'baseline');
   const apgr = ev?.apgr.find((a) => a.policy === 'ecoharness')?.apgr;
@@ -16,7 +20,7 @@ export default function Landing() {
       <section className="hero">
         <div className="container hero-inner">
           <span className="pill">Pre-route LLM router · no LLM inside the router</span>
-          <h1>Same answers. A fraction of the energy, carbon and water.</h1>
+          <h1>Answers that meet your quality bar. A fraction of the energy, carbon and water.</h1>
           <p className="lead">
             EcoHarness sits between your app and your LLM providers. Before any model is called, it picks the
             model, reasoning effort and host with the lowest footprint that still meets your quality floor and
@@ -28,7 +32,8 @@ export default function Landing() {
           </div>
         </div>
         <div className="container" style={{ marginTop: 40 }}>
-          <div className="grid grid-4">
+          <LiveRouteExample />
+          <div className="grid grid-4" style={{ marginTop: 24 }}>
             <Stat value={eco ? `−${fmt(eco.energy_wh_reduction_pct)}%` : '–'} label="Energy per query"
               sub={eco && base ? `${fmt(base.energy_wh, 2)} → ${fmt(eco.energy_wh, 2)} Wh` : ''} />
             <Stat value={eco ? `−${fmt(eco.carbon_g_reduction_pct)}%` : '–'} label="Carbon per query"
@@ -38,6 +43,7 @@ export default function Landing() {
             <Stat value={eco ? `${fmt(Number(eco.quality_retention) * 100)}%` : '–'} label="Quality kept"
               sub="task benchmark vs baseline" />
           </div>
+          {unavailable && <p role="alert" style={{ color: 'var(--danger)', textAlign: 'center', marginTop: 16 }}>Results unavailable: the API is not reachable</p>}
           <p className="tiny" style={{ textAlign: 'center', marginTop: 12 }}>
             Versus GPT-5 at high reasoning effort, mean over 7 task types × 3 output lengths at a 90% quality floor.
             Estimates from the MindShift 3.0 environmental dataset. <a href="/evaluation/">See the evaluation</a>.
@@ -48,7 +54,6 @@ export default function Landing() {
       <section className="section">
         <div className="container">
           <div className="section-title">
-            <div className="eyebrow">How it works</div>
             <h2>ML predicts. The decision graph decides.</h2>
             <p className="muted">The router never calls an LLM to decide. A request is a few lightweight signals and a table lookup.</p>
           </div>
@@ -63,7 +68,6 @@ export default function Landing() {
       <section className="section" style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div className="container">
           <div className="section-title">
-            <div className="eyebrow">Who it is for</div>
             <h2>One router, three audiences</h2>
           </div>
           <div className="grid grid-3">
@@ -77,7 +81,6 @@ export default function Landing() {
       <section className="section">
         <div className="container grid grid-2" style={{ alignItems: 'center' }}>
           <div>
-            <div className="eyebrow">Why EcoHarness</div>
             <h2>More levers than a model picker</h2>
             <ul className="muted" style={{ paddingLeft: 18 }}>
               <li><b>Reasoning effort</b> and <b>host</b> are routing choices, not just the model. Effort is the biggest lever in the data.</li>
@@ -89,7 +92,7 @@ export default function Landing() {
             {apgr && <p className="small muted">Quality-gap recovered (APGR, adapted from RouteLLM): <b>{fmt(apgr, 2)}</b> versus 0.50 for a random mix.</p>}
           </div>
           <div id="api">
-            <div className="eyebrow">Integrate in one call</div>
+            <h2 style={{ fontSize: '1.35rem' }}>Integrate in one call</h2>
             <pre className="code">{`curl -X POST ${API}/route \\
   -H 'content-type: application/json' \\
   -d '{
@@ -114,7 +117,7 @@ export default function Landing() {
           </div>
           <p className="tiny" style={{ marginTop: 16 }}>
             Methodology: per-query footprints come from the dataset (latest measurement 2026-05-18) and are estimates with
-            a large spread. Output length is capped at Long (1,500 tokens). Task detection uses keyword rules. Router overhead
+            a large spread. Output length is capped at Long (1,500 tokens). Task detection uses a TF-IDF + logistic-regression classifier (macro-F1 0.82), keyword fallback. Router overhead
             is a CodeCarbon CPU/RAM estimate; it has no water figure.
           </p>
         </div>
