@@ -40,7 +40,9 @@ export type BaselineRow = {
 };
 export type PgrPoint = { floor: string; x_energy_share: string; pgr: string };
 export type ApgrRow = { policy: string; apgr: string };
-export type Evaluation = { baselines: BaselineRow[]; pgr_curve: PgrPoint[]; apgr: ApgrRow[] };
+// EcoHarness vs always sending every request to one popular model (model_baselines.csv); savings can be negative.
+export type ModelBaselineRow = Record<string, string> & { model: string; host: string };
+export type Evaluation = { baselines: BaselineRow[]; pgr_curve: PgrPoint[]; apgr: ApgrRow[]; model_baselines?: ModelBaselineRow[] };
 
 export async function getJson<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(`${API}${path}`, init);

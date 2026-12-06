@@ -121,6 +121,40 @@ Dependencies and lockfiles: `ml-service/pyproject.toml` + `uv.lock`, `api/packag
 Design decisions, kept on purpose: no LLM inside the router, no prompt rewriter, and the decision is a graph
 search over dataset rows, not a trained "best model" classifier, so every pick can be traced to the data.
 
+### How the graph conditions work
+Think of it as a filter, then a ranking. For one request, the router walks
+**Task -> Benchmark -> Route (model x reasoning effort) -> Host -> Hardware** and applies these rules
+(`ml-service/ecoharness/router_core.py`, `candidates()` and `route()`):
+
+```mermaid
+flowchart TD
+    A["61 routes in the latest 7-day window"] --> B{"Measured at this output length?<br/>(interpolate between 300 / 1,000 / 1,500 tokens, never extrapolate)"}
+    B -- no --> X1[dropped]
+    B -- yes --> C{"Score on the task's benchmark<br/>>= floor x GPT-5 (high) score?"}
+    C -- "no, or no score" --> X2[infeasible]
+    C -- yes --> D{"Median time to first token<br/><= TTFT limit? (if set)"}
+    D -- no --> X3[infeasible]
+    D -- yes --> E["Feasible set"]
+    E --> F["Pessimistic footprint = mean + 1 std<br/>score = 1/3 E/E_base + 1/3 C/C_base + 1/3 W/W_base"]
+    F --> G["Pick the lowest score<br/>tie: higher quality wins"]
+    E -- "empty" --> H["Fall back to GPT-5 (high)<br/>never to a weaker model"]
+    G --> I["Pareto front of the feasible set = alternatives shown in the UI<br/>1-sigma flag: saving > sqrt(std_base^2 + std_pick^2)?"]
+```
+
+| Condition | Rule | Why |
+|---|---|---|
+| Length | Output tokens predicted, capped at Long (1,500). Footprint interpolated between the route's measured lengths; a route not measured around that length is dropped. | Energy is not linear in tokens; Extra Long only exists Apr-Jul 2026. |
+| Quality floor | Route's score on the task benchmark >= floor x GPT-5 (high)'s score, same 7-day window. No score = infeasible. | Quality is relative to the baseline, so the index rebase never mixes windows. |
+| Latency | Median time to first chunk <= max TTFT, when the user sets one. | Reasoning models can wait > 200 s before the first token. |
+| Uncertainty | Rank on mean + 1 std of energy, carbon and water. | Std is ~20-30% of the mean: we route on a pessimistic estimate. |
+| Objective | Equal-weight sum of energy, carbon, water, each divided by the baseline's value. | Unit-free; the three impacts are near-collinear, so weights rarely change the pick. |
+| Tie-break | Lower score first, then higher quality. | Same footprint, better answer. |
+| Fallback | No feasible route: keep GPT-5 (high). | Never trade below the floor; reported as zero (or negative vs medium) saving. |
+| Snapping | The table has floors 80/90/95% and TTFT none/10 s/30 s. A request snaps to the next **stricter** entry (floor rounds up, TTFT rounds down). | The guarantee the user asked for always holds. |
+
+All 189 combinations are solved offline into `route_table.json`; at request time the router only predicts
+task and length, then looks up the entry.
+
 ## Results
 Offline evaluation over 7 tasks x 3 output lengths (21 cells), 90% quality floor, all figures from the
 dataset's latest window. Full table: `ml-service/artifacts/baselines.csv`.
@@ -143,6 +177,30 @@ weak/strong mix. At a 90% floor the router recovers 90% of the quality gap for 1
 **vs the popular default.** In 8 of the 189 table entries (math and long context at a 95% floor with a TTFT
 limit) no lighter route meets the floor, the router keeps GPT-5 (high), and it uses **more** than GPT-5
 (medium). The API returns a negative `net_savings_vs_default` and the UI says so.
+
+### Versus always using one popular model
+What if an app hard-codes one model instead of routing? Same 21 cells; EcoHarness keeps its 90% floor of
+GPT-5 (high), the fixed model does not have to. Saved = 1 - EcoHarness mean / model mean (EcoHarness: 2.70 Wh,
+0.83 g, 10.2 mL, 95% quality). **Negative = EcoHarness uses more.**
+
+| Always use | Host | Its energy | Its quality | Meets 90% floor | Energy saved | Carbon saved | Water saved | Cells where EcoHarness uses more energy |
+|---|---|---|---|---|---|---|---|---|
+| Claude 4.5 Sonnet | Anthropic | 6.59 Wh | 90% | 57% of cells | 59.1% | 58.2% | 70.5% | 0/21 |
+| DeepSeek R1 (Azure) | Azure | 6.95 Wh | 71% | 29% | 61.2% | 65.0% | 68.1% | 0/21 |
+| Grok 3 Fast | xAI | 6.17 Wh | 63% | 0% | 56.3% | 65.2% | 50.9% | 4/21 |
+| o3 | Azure | 3.77 Wh | 93% | 86% | 28.5% | 35.6% | 41.2% | 4/21 |
+| GPT-5 mini (medium) | Azure | 3.06 Wh | 89% | 43% | 11.9% | 20.7% | 27.6% | 5/21 |
+| Gemini 2.5 Pro (AI Studio) | Google | 2.11 Wh | 83% | 43% | -28.0% | -69.8% | -253.6% | 11/21 |
+| GPT-4.1 | Azure | 1.99 Wh | 60% | 0% | -35.8% | -22.4% | -11.7% | 11/21 |
+| GPT-4o (Nov) | Azure | 1.44 Wh | 37% | 0% | -87.2% | -68.6% | -53.9% | 18/21 |
+| Llama 4 Maverick | AWS | 0.15 Wh | 47% | 0% | -1679% | -1716% | -1180% | 21/21 |
+
+Read it as a trade-off, not a win everywhere: against models that reach GPT-5-class quality, EcoHarness saves
+12-61% energy. Lighter models (Gemini 2.5 Pro, GPT-4.1, GPT-4o, Llama 4 Maverick) use less, but they miss the
+90% floor in most cells (Llama 4 Maverick keeps 47% of the quality). Google has the dataset's lowest grid
+carbon (0.231 kg/kWh) and source-water factor (1.10 L/kWh), so Gemini is far lighter on carbon and water. Where
+it does meet the floor, EcoHarness already picks it (Gemini 2.5 Pro is the route in 12 of the 63 entries at the
+90% floor; GPT-4.1 in 5 of 63 at the 80% floor). Source: `ml-service/artifacts/model_baselines.csv` (also on `/evaluation/`).
 
 ### Net of the router's own footprint
 Measured with CodeCarbon on the FastAPI service. **CodeCarbon estimates CPU/RAM power with a model; it has
@@ -241,7 +299,7 @@ To make it real: replace the shapes with hourly intensity from a grid-data API a
 
 ## Reproduce
 ```bash
-# 1. Rebuild every artifact (route table, graph, baselines, PGR) from the dataset
+# 1. Rebuild every artifact (route table, graph, baselines, per-model baselines, PGR) from the dataset
 cd ml-service && ./build_artifacts.sh ../data/master_environmental_dataset.csv
 
 # 2. Tests

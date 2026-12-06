@@ -245,7 +245,10 @@ def evaluation():
     def rows(name):
         with open(ARTIFACTS / name) as fh:
             return list(csv.DictReader(fh))
-    return {"baselines": rows("baselines.csv"), "pgr_curve": rows("pgr_curve.csv"), "apgr": rows("apgr.csv")}
+    out = {"baselines": rows("baselines.csv"), "pgr_curve": rows("pgr_curve.csv"), "apgr": rows("apgr.csv")}
+    if (ARTIFACTS / "model_baselines.csv").exists():  # EcoHarness vs always using one popular model
+        out["model_baselines"] = rows("model_baselines.csv")
+    return out
 
 
 class EstimateRequest(BaseModel):

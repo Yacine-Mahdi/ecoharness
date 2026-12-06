@@ -62,7 +62,7 @@ export default function EvaluationPage() {
       <h1 style={{ fontSize: '2rem' }}>How well does it work?</h1>
       <p className="muted intro">We replayed every combination of 7 kinds of request × 3 answer lengths through EcoHarness and through other ways
         of choosing a model, with answers required to be at least 90% as good as GPT-5 (high). Every figure is computed from the dataset.</p>
-      <p className="small jump">Jump to: <a href="#results">Results</a> · <a href="#quality-energy">Quality for the energy spent</a> · <a href="#estimate">Estimate a model not in the dataset</a></p>
+      <p className="small jump">Jump to: <a href="#results">Results</a> · <a href="#vs-models">Versus popular models</a> · <a href="#quality-energy">Quality for the energy spent</a> · <a href="#estimate">Estimate a model not in the dataset</a></p>
       {err && <ApiError error={err} />}
       {!d && !err && <p className="muted">Loading…</p>}
       {d && (
@@ -95,6 +95,35 @@ export default function EvaluationPage() {
               EcoHarness on this data, because electricity, carbon and water move together; EcoHarness adds water, thinking effort, cloud choice and uncertainty.
             </p>
           </div>
+          {d.model_baselines && d.model_baselines.length > 0 && (
+            <div className="card" id="vs-models">
+              <h3>EcoHarness versus always using one popular model</h3>
+              <p className="tiny">Same 21 cells. EcoHarness keeps its 90% floor of GPT-5 (high); the fixed model does not have to.
+                Negative = EcoHarness uses more, usually because that model is lighter but misses the quality floor.</p>
+              <div className="table-wrap">
+                <table className="t">
+                  <thead>
+                    <tr><th>Always use</th><th>Cloud</th><th className="num">Wh</th><th className="num">Its quality</th><th className="num">Meets floor</th>
+                      <th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th><th className="num">EcoHarness quality</th></tr>
+                  </thead>
+                  <tbody>
+                    {d.model_baselines.map((m) => (
+                      <tr key={m.model}>
+                        <td>{m.model}</td><td>{m.host}</td><td className="num">{fmt(m.energy_wh, 2)}</td>
+                        <td className="num">{fmt(Number(m.quality_retention) * 100)}%</td>
+                        <td className="num">{fmt(Number(m.meets_floor_share) * 100)}% of cells</td>
+                        <td className="num">{fmt(m.eco_energy_wh_reduction_pct)}%</td><td className="num">{fmt(m.eco_carbon_g_reduction_pct)}%</td>
+                        <td className="num">{fmt(m.eco_water_ml_reduction_pct)}%</td>
+                        <td className="num">{fmt(Number(m.eco_quality_retention) * 100)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="tiny" style={{ marginTop: 12, marginBottom: 0 }}>Quality = task benchmark score as a share of GPT-5 (high), mean over cells where the model has a score.
+                Saved = 1 − EcoHarness mean / model mean. Source: <code>model_baselines.csv</code>.</p>
+            </div>
+          )}
           <div className="card" id="quality-energy">
             <h3><Term k="pgr">How much quality you keep for the energy you spend</Term></h3>
             <p className="tiny">Left to right: share of GPT-5 (high)&apos;s electricity used. Bottom to top: share of the quality gap between the cheapest model and GPT-5 (high) recovered.
