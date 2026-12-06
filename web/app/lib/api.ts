@@ -12,6 +12,10 @@ export type RouteRes = {
   route: Fp; baseline: Fp; gar: Fp;
   gross_savings: Savings;
   net_savings?: Savings;
+  // Second baseline: popular default (GPT-5 medium)
+  default_baseline?: Fp | null;
+  gross_savings_vs_default?: Savings | null;
+  net_savings_vs_default?: Savings | null;
   overhead?: Savings | null;
   pareto: Fp[];
   fallback_to_baseline: boolean;
@@ -25,6 +29,8 @@ export type RouteRes = {
 export type BaselineRow = {
   policy: string; energy_wh: string; carbon_g: string; water_ml: string; quality_retention: string;
   energy_wh_reduction_pct: string; carbon_g_reduction_pct: string; water_ml_reduction_pct: string;
+  energy_wh_reduction_vs_default_pct?: string; carbon_g_reduction_vs_default_pct?: string;
+  water_ml_reduction_vs_default_pct?: string; quality_vs_default?: string;
 };
 export type PgrPoint = { floor: string; x_energy_share: string; pgr: string };
 export type ApgrRow = { policy: string; apgr: string };

@@ -24,6 +24,11 @@ model RouteLog {
   baselineEnergyWh Float
   baselineCarbonG  Float
   baselineWaterMl  Float
+  // Second baseline: a popular default (GPT-5 medium, the API's default effort). Null on rows logged before it existed.
+  defaultId        String?
+  defaultEnergyWh  Float?
+  defaultCarbonG   Float?
+  defaultWaterMl   Float?
   // Router overhead per request, measured with CodeCarbon on ml-service (artifacts/overhead.json)
   overheadCarbonG  Float?
   overheadEnergyWh Float?

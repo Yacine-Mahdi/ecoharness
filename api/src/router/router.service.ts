@@ -70,6 +70,10 @@ export class RouterService {
         baselineEnergyWh: r.baseline.energy_wh,
         baselineCarbonG: r.baseline.carbon_g,
         baselineWaterMl: r.baseline.water_ml,
+        defaultId: r.default_baseline?.route_id ?? null,
+        defaultEnergyWh: r.default_baseline?.energy_wh ?? null,
+        defaultCarbonG: r.default_baseline?.carbon_g ?? null,
+        defaultWaterMl: r.default_baseline?.water_ml ?? null,
         // Measured router overhead (CodeCarbon on ml-service); null until measured
         overheadEnergyWh: r.overhead?.energy_wh ?? null,
         overheadCarbonG: r.overhead?.carbon_g ?? null,

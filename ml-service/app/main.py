@@ -81,7 +81,7 @@ def _snap_ttft(t: float | None):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "baseline": META["baseline"], "entries": len(ROUTES)}
+    return {"status": "ok", "baseline": META["baseline"], "default_baseline": META.get("default"), "entries": len(ROUTES)}
 
 
 @app.post("/route")
@@ -113,6 +113,10 @@ def route(req: RouteRequest):
     savings = {k: b[k] - r[k] for k in ("energy_wh", "carbon_g", "water_ml")}
     # NET = gross minus the router's own measured footprint (tiny: signals + dict lookup)
     net = {k: savings[k] - OVERHEAD[k] for k in savings} if OVERHEAD else savings
+    # Second baseline: the popular default (GPT-5 medium). Can be negative when the floor forces a heavier route.
+    d = entry.get("default")
+    gross_d = {k: d[k] - r[k] for k in savings} if d else None
+    net_d = ({k: gross_d[k] - OVERHEAD[k] for k in gross_d} if OVERHEAD else gross_d) if gross_d else None
     return {
         "signals": sig,
         "key": key,
@@ -123,6 +127,9 @@ def route(req: RouteRequest):
         "gross_savings": savings,
         "overhead": OVERHEAD,
         "net_savings": net,
+        "default_baseline": d,
+        "gross_savings_vs_default": gross_d,
+        "net_savings_vs_default": net_d,
         "pareto": entry["pareto"],
         "context_gate": ctx,
         "budget": budget_out,

@@ -3,7 +3,7 @@
   python -m ecoharness.evaluate <routes.parquet> <out_dir>
 Writes:
   baselines.csv  per policy, mean over 7 tasks x 3 lengths at a 90% quality floor:
-                 baseline (GPT-5 high), random feasible route, GAR (carbon-only), smallest model,
+                 baseline (GPT-5 high), popular default (GPT-5 medium), random feasible route, GAR (carbon-only), smallest model,
                  accuracy-max, EcoHarness, oracle-footprint (mean footprint known exactly, k_std=0)
   pgr_curve.csv  quality floor sweep: energy share of baseline (x) vs PGR (y) for EcoHarness
   apgr.csv       area under that curve (APGR) for EcoHarness vs a random weak/strong mix
@@ -22,7 +22,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from ecoharness.router_core import (BASELINE_ROUTE, LENGTHS, TASK_BENCHMARK, Constraints, candidates,
+from ecoharness.router_core import (BASELINE_ROUTE, DEFAULT_ROUTE, LENGTHS, TASK_BENCHMARK, Constraints, candidates,
                                     route)
 
 IMP = ["energy_wh", "carbon_g", "water_ml"]
@@ -41,9 +41,11 @@ def baselines(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
         c = Constraints(task=task, tokens=tok, quality_retention=retention)
         cand = candidates(routes, c)
         base = cand[cand["route_id"] == BASELINE_ROUTE].iloc[0]
+        dflt = cand[cand["route_id"] == DEFAULT_ROUTE].iloc[0]
         feas = cand[cand["feasible"]]
         picks = {
             "baseline": base,
+            "popular_default": dflt,
             # expected value of picking uniformly among routes that meet the same quality floor
             "random_feasible": feas[IMP + ["quality"]].mean() if len(feas) else base,
             "gar_carbon_only": pd.Series(route(routes, c, "gar")),
@@ -55,7 +57,10 @@ def baselines(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
         for pol, p in picks.items():
             rows.append({"task": task, "length": length, "policy": pol,
                          **{k: float(p[k]) for k in IMP}, "quality_retention": float(p["quality"] / base["quality"]),
-                         **{f"{k}_reduction_pct": 100 * (1 - float(p[k]) / base[k]) for k in IMP}})
+                         **{f"{k}_reduction_pct": 100 * (1 - float(p[k]) / base[k]) for k in IMP},
+                         # vs the second baseline (GPT-5 medium); negative = uses more than the default
+                         **{f"{k}_reduction_vs_default_pct": 100 * (1 - float(p[k]) / dflt[k]) for k in IMP},
+                         "quality_vs_default": float(p["quality"] / dflt["quality"])})
     df = pd.DataFrame(rows)
     return df.groupby("policy", sort=False)[[c for c in df.columns if c not in ("task", "length", "policy")]].mean()
 

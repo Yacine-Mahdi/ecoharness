@@ -39,6 +39,10 @@ IMPACTS = {
 }
 
 BASELINE_ROUTE = "GPT-5 (high)"  # most capable model (highest Intelligence Index) at high reasoning
+# Second baseline: a popular default. GPT-5 at medium effort is what an app gets when it calls the GPT-5
+# API without setting reasoning_effort (OpenAI's documented default is "medium"). Savings against it are
+# smaller than against GPT-5 (high), and can be negative when the quality floor forces a heavier route.
+DEFAULT_ROUTE = "GPT-5 (medium)"
 
 # Dataset Size is an ordinal category, not a parameter count.
 SIZE_ORDER = {"Nano": 0, "Micro": 1, "Small": 2, "Medium": 3, "Large": 4}
@@ -143,10 +147,13 @@ def pareto_front(cand: pd.DataFrame) -> pd.DataFrame:
 
 def route(routes: pd.DataFrame, c: Constraints, policy: str = "ecoharness") -> dict:
     """policy: 'ecoharness' (min weighted energy+carbon+water), 'gar' (min carbon only),
-    'smallest_model' (min Size category), 'accuracy_max' (max quality), 'baseline' (always GPT-5 high)."""
+    'smallest_model' (min Size category), 'accuracy_max' (max quality), 'baseline' (always GPT-5 high),
+    'popular_default' (always GPT-5 medium, the API's default effort)."""
     cand = candidates(routes, c)
     if policy == "baseline":
         pick = cand[cand["route_id"] == BASELINE_ROUTE].iloc[0]
+    elif policy == "popular_default":
+        pick = cand[cand["route_id"] == DEFAULT_ROUTE].iloc[0]
     else:
         f = cand[cand["feasible"]]
         if f.empty:  # no route meets the floor: fall back to the baseline, never to a worse model
@@ -196,6 +203,7 @@ def build_graph(routes: pd.DataFrame) -> nx.DiGraph:
 def summary(comp: pd.DataFrame) -> pd.DataFrame:
     """Mean % reduction vs baseline per policy (equal weight per task x length cell)."""
     base = comp[comp["policy"] == "baseline"].set_index(["task", "length"])
+    dflt = comp[comp["policy"] == "popular_default"].set_index(["task", "length"])
     rows = []
     for pol in ("gar", "ecoharness"):
         p = comp[comp["policy"] == pol].set_index(["task", "length"])
@@ -204,6 +212,11 @@ def summary(comp: pd.DataFrame) -> pd.DataFrame:
             row[f"{k}_saved"] = (base[k] - p[k]).mean()
             row[f"{k}_reduction_pct"] = 100 * (1 - p[k] / base[k]).mean()
         row["quality_retention_pct"] = 100 * (p["quality"] / base["quality"]).mean()
+        # Second baseline (popular default, GPT-5 medium): negative = the route uses more than the default
+        for k in ("energy_wh", "carbon_g", "water_ml"):
+            row[f"{k}_saved_vs_default"] = (dflt[k] - p[k]).mean()
+            row[f"{k}_reduction_vs_default_pct"] = 100 * (1 - p[k] / dflt[k]).mean()
+        row["quality_vs_default_pct"] = 100 * (p["quality"] / dflt["quality"]).mean()
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -213,7 +226,7 @@ def comparison(routes: pd.DataFrame, retention: float = 0.9) -> pd.DataFrame:
     for task in TASK_BENCHMARK:
         for length, tok in LENGTHS.items():
             c = Constraints(task=task, tokens=tok, quality_retention=retention)
-            for pol in ("baseline", "gar", "ecoharness"):
+            for pol in ("baseline", "popular_default", "gar", "ecoharness"):
                 p = route(routes, c, pol)
                 out.append({"task": task, "length": length, "policy": pol, "route": p["route_id"],
                             "quality": p["quality"], "energy_wh": p["energy_wh"],

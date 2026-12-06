@@ -13,6 +13,7 @@ type Eval = Evaluation;
 
 const LABELS: Record<string, string> = {
   baseline: 'Baseline: GPT-5 (high)',
+  popular_default: 'Popular default: GPT-5 (medium)',
   random_feasible: 'Random pick among good-enough options',
   gar_carbon_only: 'GAR (minimises carbon only)',
   smallest_model: 'Always the smallest model',
@@ -71,7 +72,7 @@ export default function EvaluationPage() {
             <div className="table-wrap">
               <table className="t">
                 <thead>
-                  <tr><th>Way of choosing</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th><th className="num">Quality kept</th></tr>
+                  <tr><th>Way of choosing</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th><th className="num">Quality kept</th><th className="num">Energy saved vs default</th></tr>
                 </thead>
                 <tbody>
                   {d.baselines.map((b) => (
@@ -80,12 +81,15 @@ export default function EvaluationPage() {
                       <td className="num">{fmt(b.energy_wh, 2)}</td><td className="num">{fmt(b.carbon_g, 2)}</td><td className="num">{fmt(b.water_ml, 1)}</td>
                       <td className="num">{fmt(b.energy_wh_reduction_pct)}%</td><td className="num">{fmt(b.carbon_g_reduction_pct)}%</td>
                       <td className="num">{fmt(b.water_ml_reduction_pct)}%</td><td className="num">{fmt(Number(b.quality_retention) * 100)}%</td>
+                      <td className="num">{fmt(b.energy_wh_reduction_vs_default_pct)}%</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="tiny" style={{ marginTop: 12, marginBottom: 0 }}>
+              Savings % are against GPT-5 (high); the last column is against the <Term k="popularDefault">popular default</Term>, GPT-5 (medium)
+              (negative = uses more). Carbon and water follow the same pattern (see <code>baselines.csv</code>).{' '}
               <Term k="oracle">Oracle</Term>: the best possible result, for comparison. <Term k="gar">GAR</Term> picks the same routes as
               EcoHarness on this data, because electricity, carbon and water move together; EcoHarness adds water, thinking effort, cloud choice and uncertainty.
             </p>
