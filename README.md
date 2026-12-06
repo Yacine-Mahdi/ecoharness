@@ -35,10 +35,13 @@ Sources: `ml-service/artifacts/summary.csv`, `baselines.csv`, `overhead.json`, `
 [Data sources](#data-sources-and-licence)
 
 ## Team
-**Résonance**: Eya Moussi, Yacine Mahdi, Hamza Krid.
+Team **Résonance**
+- Hamza KRID
+- Eya MOUSSI
+- Yacine MAHDI
 
 ## Demo and slides
-- Demo video: **TODO: add link** (3 min recording of the flow below)
+- Demo video: [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
 - Slides: **TODO: add link**
 
 Demo flow: landing page, then the Playground (type a coding prompt, see the detected task and length, the
