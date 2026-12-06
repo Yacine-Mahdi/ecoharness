@@ -105,6 +105,10 @@ Dependencies and lockfiles: `ml-service/pyproject.toml` + `uv.lock`, `api/packag
 ## How the router works
 **ML predicts, the graph decides.**
 
+<p align="center"><img src="docs/img/pipeline.png" alt="Request flow: prompt, pre-route signals (task, length, footprint), EcoHarness router under quality, latency and budget constraints, route pool, greener route" width="900"></p>
+
+<sub>Example from `route_table.json`: coding, Short answer, 90% quality floor. Footprint figures from `master_environmental_dataset.csv`; router + idle cost from `idle.json` (CodeCarbon estimate).</sub>
+
 1. **Predict the task** (coding, math, reasoning, writing, long context, tool use, general) with a TF-IDF +
    logistic-regression classifier trained on Dolly-15k, GSM8K and MBPP. Macro-F1 **0.820** vs 0.406 for a
    keyword baseline on a 1,793-prompt stratified holdout. Keyword rules remain as a fallback.
