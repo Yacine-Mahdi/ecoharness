@@ -30,7 +30,7 @@ no Intelligence Index comparison across the 2026-01-06 rebase.
    `ml-service/artifacts/*.csv|json` or README. Put the link in README. Must include: baseline definition,
    success metric (% net reduction at >= 90% quality retention), net savings table, router overhead
    + idle slide with "CodeCarbon estimates on CPU", limitations (TF-IDF+LR classifier with keyword fallback, Long cap, data frozen
-   after 2026-05-18, std ~35% of mean).
+   after 2026-05-18, std about 20 to 30% of the mean).
 
 ## P1: credibility (only after P0.1 passes, time box 1 h)
 4. ~~Trained classifier: ship it or stay honest.~~ Done: TF-IDF + logistic-regression classifier

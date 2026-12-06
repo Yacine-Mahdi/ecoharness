@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { RouteRequestDto } from './route.dto';
 import { RouterService } from './router.service';
@@ -9,8 +9,10 @@ export class RouterController {
   constructor(private readonly svc: RouterService) {}
 
   @Post('route')
-  route(@Body() dto: RouteRequestDto) {
-    return this.svc.route(dto);
+  // ?log=false routes without writing to the usage ledger (landing-page example),
+  // so page views do not inflate the dashboard's request count.
+  route(@Body() dto: RouteRequestDto, @Query('log') log?: string) {
+    return this.svc.route(dto, log !== 'false');
   }
 
   @Get('graph')
