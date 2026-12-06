@@ -2,6 +2,7 @@
   "name": "ecoharness-web",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.28.0",
   "license": "MIT",
   "scripts": {
     "dev": "next dev -p 3000",

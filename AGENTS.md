@@ -105,5 +105,5 @@ only: the dataset has no per-input-token energy, so do not convert them to Wh/gC
 source added to DATA_SOURCES.md. This is the brief's "context compression" stretch goal, kept minimal.
 
 ## Where things stand
-Done: context gate for attached files (tested), data cleaning, decision graph, constrained search, route table (189 entries), keyword classifier and length heuristic, FastAPI service with tests, NestJS ledger, Next.js playground, compose file.
-Not done / untested: `docker compose up` end to end, graph view and savings waterfall in the UI, CodeCarbon overhead and idle footprint, trained classifier (needs internet: `train_signals.py`).
+Done: data cleaning, decision graph, constrained search, route table (189 entries), keyword classifier and length heuristic, context gate, evaluation (baselines, PGR/APGR), footprint estimator (GroupKFold), CodeCarbon router overhead (`artifacts/overhead.json`), idle footprint (`artifacts/idle.json`), FastAPI service with tests, NestJS ledger with overhead, Next.js playground (waterfall, Pareto, graph), dashboard, evaluation page, compose file.
+Open: see `TASKS.md` (clean-cache `docker compose up` check, trained classifier shipped or not, demo video, slides).

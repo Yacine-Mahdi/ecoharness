@@ -25,8 +25,21 @@ Quality-gap recovered (PGR, adapted from RouteLLM): APGR = 0.94 for EcoHarness v
 weak/strong mix. At a 90% floor the router recovers 90% of the quality gap for 13% of the baseline's energy
 (`ml-service/artifacts/pgr_curve.csv`).
 
-Gross numbers, before router overhead (CodeCarbon measurement: TODO). A carbon-only router (GAR)
-picks the same route in 21/21 cells on this data; see `docs/EDA_FINDINGS.md`.
+### Net of the router's own footprint
+The router's footprint is measured, not assumed (CodeCarbon estimates CPU/RAM power with a model; it
+has no hardware sensors and no water figure).
+| Per request | Energy | Carbon | Water |
+|---|---|---|---|
+| Gross saving vs GPT-5 (high), mean of 21 cells | 17.79 Wh | 6.14 gCO2e | 84.4 mL |
+| Router overhead (`ml-service/measure_overhead.py`, 198,000 routed requests, TUN grid) | 0.0000011 Wh | 0.0000006 g | not measured |
+| Idle stack amortised at 1 request/s (`measure_idle.py`, 10 min, upper bound) | 0.0046 Wh | 0.0026 g | not measured |
+| **Net saving** | **17.79 Wh (-87.0%)** | **6.14 gCO2e (-88.3%)** | 84.4 mL gross (-89.3%) |
+
+Even with the idle stack charged to it, the router costs about 1/3,900 of the energy and 1/2,400 of the carbon it saves.
+Sources: `ml-service/artifacts/overhead.json`, `ml-service/artifacts/idle.json`, `ml-service/artifacts/summary.csv`.
+
+A carbon-only router (GAR) picks the same route in 21/21 cells on this data, so we do not claim to
+beat GAR on savings; see `docs/EDA_FINDINGS.md`. What EcoHarness adds is listed under Related work.
 
 ## Related work
 - **RouteLLM** (Ong et al., arXiv:2406.18665) routes between one strong and one weak model; up to 3.66x
@@ -38,6 +51,18 @@ picks the same route in 21/21 cells on this data; see `docs/EDA_FINDINGS.md`.
 - **GAR** (Sheshanarayana et al., arXiv:2605.11603): carbon-only routing; our reimplemented baseline.
 - EcoHarness adds: 61 commercial routes, reasoning effort and host as routing dimensions, energy + carbon +
   water, uncertainty-aware routing, an explainable decision graph. Full citations: `REFERENCES.md`.
+
+## Status of the ML signals
+- Task detection in the running service: keyword rules (`ml-service/ecoharness/signals.py`). A TF-IDF +
+  logistic-regression classifier and a length regressor are trained by `ecoharness/train_signals.py`
+  (Dolly-15k, GSM8K, MBPP; needs internet). If `ecoharness/models/*.joblib` exist, the service uses them.
+- Footprint estimator for models outside the dataset (`footprint_model.py`), GroupKFold by model,
+  51 models: R2 0.75 energy / 0.81 carbon / 0.74 water, MAPE 37% / 43% / 41%
+  (`ml-service/artifacts/footprint_metrics.json`).
+
+## Demo and slides
+- Demo video: TODO link
+- Slides: TODO link
 
 ## Run
 ```bash
