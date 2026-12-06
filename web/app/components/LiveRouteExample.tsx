@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { RouteRes, fmt, getJson } from '../lib/api';
 import ApiError from './ApiError';
 import Waterfall from './Waterfall';
+import Term from './Term';
 
 const PROMPT = 'Write a Python function that merges two sorted lists';
 
@@ -28,14 +29,14 @@ export default function LiveRouteExample() {
     <div className="route-example" aria-label="Live routed example">
       <div className="card">
         <h2 style={{ fontSize: '1.35rem' }}>One prompt. One explainable route.</h2>
-        <p className="tiny">Example prompt · 90% quality floor · 10 s TTFT limit</p>
+        <p className="tiny">Live example · answer at least 90% as good as GPT-5 (high) · answer starts within 10 s</p>
         <blockquote className="example-prompt">{PROMPT}</blockquote>
         <dl className="route-result">
-          <div><dt>Chosen model</dt><dd>{res.route.route_id}</dd></div>
-          <div><dt>Reasoning effort</dt><dd>{res.route.reasoning_effort}</dd></div>
-          <div><dt>Host</dt><dd>{res.route.Host}</dd></div>
-          <div><dt>Quality</dt><dd>{fmt(res.route.quality, 2)} <span className="muted">vs {fmt(res.baseline.quality, 2)} baseline</span></dd></div>
-          <div><dt>Decision time</dt><dd>{fmt(res.router_latency_ms, 2)} ms <span className="muted">· no LLM call</span></dd></div>
+          <div><dt>Model EcoHarness picked</dt><dd>{res.route.route_id}</dd></div>
+          <div><dt><Term k="effort">Thinking effort</Term></dt><dd>{res.route.reasoning_effort}</dd></div>
+          <div><dt><Term k="host">Cloud that runs it</Term></dt><dd>{res.route.Host}</dd></div>
+          <div><dt>Quality score (1 = perfect)</dt><dd>{fmt(res.route.quality, 2)} <span className="muted">vs {fmt(res.baseline.quality, 2)} for <Term k="baseline">GPT-5 (high)</Term></span></dd></div>
+          <div><dt>Time to decide</dt><dd>{fmt(res.router_latency_ms, 2)} ms <span className="muted">· no AI model called</span></dd></div>
         </dl>
         <a className="small" href="/playground/">Try your own prompt →</a>
       </div>

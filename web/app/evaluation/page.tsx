@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { ApgrRow, BaselineRow, Evaluation, PgrPoint, fmt, getJson } from '../lib/api';
 import ApiError from '../components/ApiError';
 import FootprintEstimator from '../components/FootprintEstimator';
+import Term, { UnitsKey } from '../components/Term';
 
 
 type Baseline = BaselineRow;
@@ -12,12 +13,12 @@ type Eval = Evaluation;
 
 const LABELS: Record<string, string> = {
   baseline: 'Baseline: GPT-5 (high)',
-  random_feasible: 'Random feasible route',
-  gar_carbon_only: 'GAR (carbon-only)',
-  smallest_model: 'GAR-style: smallest model',
-  accuracy_max: 'GAR-style: accuracy-max',
+  random_feasible: 'Random pick among good-enough options',
+  gar_carbon_only: 'GAR (minimises carbon only)',
+  smallest_model: 'Always the smallest model',
+  accuracy_max: 'Always the most accurate option',
   ecoharness: 'EcoHarness',
-  oracle_footprint: 'Oracle footprint (k_std=0)',
+  oracle_footprint: 'Oracle: knows exact averages',
 };
 
 // PGR plot: x = energy share of baseline, y = quality gap recovered. Random router = straight
@@ -40,8 +41,8 @@ function PgrPlot({ curve, apgr }: { curve: PgrPoint[]; apgr: ApgrRow[] }) {
           <text x={L - 8} y={py(v) + 4} fontSize={11} textAnchor="end" fill="#666">{v}</text>
         </g>
       ))}
-      <text x={(L + W) / 2} y={H - 6} fontSize={12} textAnchor="middle" fill="#333">energy share of baseline</text>
-      <text x={14} y={H / 2} fontSize={12} fill="#333" transform={`rotate(-90 14 ${H / 2})`} textAnchor="middle">PGR</text>
+      <text x={(L + W) / 2} y={H - 6} fontSize={12} textAnchor="middle" fill="#333">share of GPT-5 (high) electricity used</text>
+      <text x={14} y={H / 2} fontSize={12} fill="#333" transform={`rotate(-90 14 ${H / 2})`} textAnchor="middle">quality gap recovered</text>
       <line x1={px(xw)} y1={py(0)} x2={px(1)} y2={py(1)} stroke="#999" strokeDasharray="5 4" />
       <polyline points={pts.map((p) => `${px(p.x)},${py(p.y)}`).join(' ')} fill="none" stroke="#008a17" strokeWidth={2} />
       {pts.map((p) => <circle key={p.f} cx={px(p.x)} cy={py(p.y)} r={3} fill="#008a17" />)}
@@ -57,18 +58,20 @@ export default function EvaluationPage() {
   useEffect(() => { getJson<Eval>('/evaluation').then(setD).catch((e) => setErr(String(e))); }, []);
   return (
     <main className="container page">
-      <h1 style={{ fontSize: '2rem' }}>Offline evaluation</h1>
-      <p className="muted">Mean over 7 task types × 3 output lengths at a 90% quality floor, computed from the dataset.</p>
+      <h1 style={{ fontSize: '2rem' }}>How well does it work?</h1>
+      <p className="muted intro">We replayed every combination of 7 kinds of request × 3 answer lengths through EcoHarness and through other ways
+        of choosing a model, with answers required to be at least 90% as good as GPT-5 (high). Every figure is computed from the dataset.</p>
       {err && <ApiError error={err} />}
       {!d && !err && <p className="muted">Loading…</p>}
       {d && (
         <>
           <div className="card">
-            <h3>EcoHarness versus baselines</h3>
+            <h3>EcoHarness versus other ways of choosing a model</h3>
+            <UnitsKey extra={<> · Quality kept = benchmark score as a share of GPT-5 (high)</>} />
             <div className="table-wrap">
               <table className="t">
                 <thead>
-                  <tr><th>Policy</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th><th className="num">Quality kept</th></tr>
+                  <tr><th>Way of choosing</th><th className="num">Wh</th><th className="num">gCO2e</th><th className="num">mL</th><th className="num">Energy saved</th><th className="num">Carbon saved</th><th className="num">Water saved</th><th className="num">Quality kept</th></tr>
                 </thead>
                 <tbody>
                   {d.baselines.map((b) => (
@@ -83,13 +86,14 @@ export default function EvaluationPage() {
               </table>
             </div>
             <p className="tiny" style={{ marginTop: 12, marginBottom: 0 }}>
-              Oracle footprint knows the mean exactly (no uncertainty penalty): the upper bound of the decision step.
-              On this data a carbon-only router (GAR) picks the same routes, because the three impacts move together.
+              <Term k="oracle">Oracle</Term>: the best possible result, for comparison. <Term k="gar">GAR</Term> picks the same routes as
+              EcoHarness on this data, because electricity, carbon and water move together; EcoHarness adds water, thinking effort, cloud choice and uncertainty.
             </p>
           </div>
           <div className="card">
-            <h3>Quality gap recovered versus energy share</h3>
-            <p className="tiny">PGR/APGR adapted from RouteLLM, integrated over energy share of the baseline (not call share).</p>
+            <h3><Term k="pgr">How much quality you keep for the energy you spend</Term></h3>
+            <p className="tiny">Left to right: share of GPT-5 (high)&apos;s electricity used. Bottom to top: share of the quality gap between the cheapest model and GPT-5 (high) recovered.
+              Higher and further left is better. The dashed line is a random mix of a cheap and a strong model. Metric (PGR/APGR) adapted from RouteLLM.</p>
             <PgrPlot curve={d.pgr_curve} apgr={d.apgr} />
           </div>
         </>

@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { fmt, getJson } from '../lib/api';
 import ApiError from './ApiError';
+import Term from './Term';
 
 type Domain = {
   hosts: Record<string, { CIF: number; PUE: number; hardware: string[] }>;
@@ -42,8 +43,8 @@ export default function FootprintEstimator() {
     <div className="card" style={{ marginTop: 16 }}>
       <h3>Estimate a model not in the dataset</h3>
       <p className="small muted">
-        Enter a model&apos;s measured speed and latency and where it runs. A gradient-boosted estimator trained on the dataset&apos;s
-        routes predicts its footprint per query. Results are estimates, shown with the error measured on models the estimator never saw.
+        For a model that is not in the dataset, enter how fast it answers and where it runs. A model trained on the dataset estimates its
+        electricity, carbon and water per request, with how far off it usually is on models it never saw. EcoHarness does not use these estimates to route.
       </p>
       {err && <ApiError error={err} />}
       {dom && (
@@ -63,14 +64,14 @@ export default function FootprintEstimator() {
                   {hw.map((h) => <option key={h}>{h}</option>)}
                 </select>
               </label>
-              <label className="field">Size category
+              <label className="field">Model size
                 <select style={{ marginTop: 6 }} value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })}>
                   {dom.sizes.map((s) => <option key={s}>{s}</option>)}
                 </select>
               </label>
-              {num('output_tokens', 'Output tokens')}
-              {num('tokens_per_s', 'Output speed (tokens/s)')}
-              {num('ttft_s', 'Time to first token (s)')}
+              {num('output_tokens', 'Answer length (tokens, ≈ 0.75 word each)')}
+              {num('tokens_per_s', 'Writing speed (tokens per second)')}
+              {num('ttft_s', 'Wait before the answer starts (s)')}
             </div>
             <button className="btn btn-primary" onClick={run} disabled={busy}>{busy ? 'Estimating…' : 'Estimate footprint'}</button>
           </div>
@@ -80,9 +81,9 @@ export default function FootprintEstimator() {
               <>
                 <div className="table-wrap">
                   <table className="t">
-                    <thead><tr><th>Per query (estimate)</th><th className="num">Estimate</th><th className="num">Likely range</th><th className="num">Error on unseen models</th></tr></thead>
+                    <thead><tr><th>Per request (estimate)</th><th className="num">Estimate</th><th className="num">Likely range</th><th className="num">Usually off by</th></tr></thead>
                     <tbody>
-                      {([['energy_wh', 'Energy', 'Wh', 2], ['carbon_g', 'Carbon', 'gCO2e', 2], ['water_ml', 'Water', 'mL', 1]] as const).map(([k, label, unit, d]) => (
+                      {([['energy_wh', 'Electricity', 'Wh', 2], ['carbon_g', 'Carbon', 'gCO2e', 2], ['water_ml', 'Water', 'mL', 1]] as const).map(([k, label, unit, d]) => (
                         <tr key={k}>
                           <td>{label} ({unit})</td><td className="num"><b>≈ {fmt(res.estimates[k].estimate, d)}</b></td>
                           <td className="num">{fmt(res.estimates[k].low, d)} to {fmt(res.estimates[k].high, d)}</td>
@@ -94,12 +95,12 @@ export default function FootprintEstimator() {
                 </div>
                 {res.outside_training_range.length > 0 && (
                   <p className="error" style={{ marginTop: 12 }}>
-                    Outside what the estimator was trained on: {res.outside_training_range.join(', ')}. Trees do not extrapolate, so treat this estimate as unreliable.
+                    These inputs are outside what the estimator was trained on: {res.outside_training_range.join(', ')}. It cannot extrapolate, so treat this estimate as unreliable.
                   </p>
                 )}
                 <p className="tiny" style={{ marginTop: 12, marginBottom: 0 }}>
-                  Range = estimate ± mean absolute percentage error from GroupKFold by model (5 folds, 51 models, no model in both train and test).
-                  Host CIF and PUE come from the dataset. The router decides only on measured dataset rows, never on these estimates.
+                  <Term k="errorUnseen">Usually off by</Term>: average error when whole models were held out of training (GroupKFold, 5 folds, 51 models).
+                  Likely range = estimate ± that error. The cloud&apos;s <Term k="cifPue">grid carbon and efficiency</Term> come from the dataset.
                 </p>
               </>
             )}
