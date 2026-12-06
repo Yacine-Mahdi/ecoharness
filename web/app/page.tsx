@@ -77,6 +77,10 @@ export default function Landing() {
             <Feature href="/playground/" title="Reuses repeated answers" text="A semantic cache answers a repeated request from memory, so no model runs at all. Try the same prompt twice." />
             <Feature href="/evaluation/#estimate" title="Estimates unlisted models" text="Estimate the footprint of a model that is not in the dataset, with its typical error on models it never saw." />
           </div>
+          <p className="small muted" style={{ marginTop: 16 }}>
+            <span className="badge warn">Perspective</span>{' '}
+            <a href="/perspective/">Next: route to cleaner power, hour by hour →</a> A demo of the planned extension on simulated grid profiles, clearly labelled as not measured data.
+          </p>
         </div>
       </section>
 

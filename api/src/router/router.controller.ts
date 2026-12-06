@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { EstimateRequestDto, RouteRequestDto } from './route.dto';
+import { EstimateRequestDto, PerspectiveRequestDto, RouteRequestDto } from './route.dto';
 import { RouterService } from './router.service';
 
 @ApiTags('router')
@@ -50,6 +50,12 @@ export class RouterController {
   @Post('estimate')
   estimate(@Body() dto: EstimateRequestDto) {
     return this.svc.estimate(dto);
+  }
+
+  // Planned extension, SIMULATED hourly grid profiles. Not logged; never touches savings or the ledger.
+  @Post('perspective')
+  perspective(@Body() dto: PerspectiveRequestDto) {
+    return this.svc.perspective(dto);
   }
 
   @Get('health')

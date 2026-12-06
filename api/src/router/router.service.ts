@@ -1,6 +1,6 @@
 import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { EstimateRequestDto, RouteRequestDto } from './route.dto';
+import { EstimateRequestDto, PerspectiveRequestDto, RouteRequestDto } from './route.dto';
 
 const ML_URL = process.env.ML_SERVICE_URL ?? 'http://localhost:8000';
 
@@ -121,6 +121,14 @@ export class RouterService {
 
   estimate(dto: EstimateRequestDto) {
     return this.ml('/estimate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(dto),
+    });
+  }
+
+  perspective(dto: PerspectiveRequestDto) {
+    return this.ml('/perspective', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(dto),
