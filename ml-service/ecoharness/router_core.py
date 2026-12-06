@@ -92,7 +92,7 @@ class Constraints:
     tokens: float = 1000
     quality_retention: float = 0.9  # routed quality >= 90% of baseline quality on the task benchmark
     max_ttft_s: float | None = None
-    k_std: float = 1.0  # pessimistic routing: impact = mean + k * std (Std Combined is ~35% of mean, up to 81%)
+    k_std: float = 1.0  # pessimistic routing: impact = mean + k * std (Std Combined: median 21% of mean, 28% latest snapshot, max 166%)
     weights: tuple = (1 / 3, 1 / 3, 1 / 3)  # energy, carbon, water (each normalised by baseline)
 
 

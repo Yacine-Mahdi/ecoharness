@@ -14,13 +14,14 @@ export class RouterService {
     return res.json();
   }
 
-  async route(dto: RouteRequestDto) {
+  async route(dto: RouteRequestDto, log = true) {
     const body = { quality_retention: 0.9, has_tools: false, ...dto };
     const r = await this.ml('/route', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (!log) return r;
     // Usage ledger: one row per request, baseline vs routed footprint
     await this.prisma.routeLog.create({
       data: {

@@ -85,7 +85,7 @@ After you add a dependency, commit the updated `uv.lock` / `pnpm-lock.yaml` (the
 - **Extra Long (2000 tokens) only exists 2026-04-13 to 2026-07-07.** Team decision: the router caps at Long (1500 tokens). Predictions above map to Long.
 - **CIF is not constant per host over time**: AWS/Anthropic 0.385 to 0.300 and Azure 0.3528 to 0.340 on 2025-10-26. Use each row's own CIF, PUE, WUE.
 - **Energy is not linear in tokens.** Interpolate between a model's measured lengths (300/1000/1500); never extrapolate outside them (10 routes have only 1-2 lengths).
-- **Uncertainty is large** (Std Combined median ~35% of mean). Routing uses mean + 1 std; each table entry flags whether the saving exceeds 1 sigma.
+- **Uncertainty is large** (Std Combined / Mean Combined: median 21% over all rows, 28% on the latest snapshot, max 166%; quote "about 20 to 30% of the mean"). Routing uses mean + 1 std; each table entry flags whether the saving exceeds 1 sigma.
 - Raw CSV quirks handled by `clean.py`: "76%" strings, "--", "1,079", ContextWindow "128k"; DeepSeek-hosted duplicate rows (disambiguated by `route_id`). Don't use HumanEval, AIME 2024, Math 500, MMLU-Pro, Chatbot Arena (79-100% empty).
 - **Do not claim EcoHarness beats GAR on savings.** On this data a carbon-only GAR picks the same route in 21/21 cells (impacts are near-collinear). The claim is: GAR's idea on 61 commercial routes, plus reasoning-effort and host routing, water, uncertainty, explainable graph.
 

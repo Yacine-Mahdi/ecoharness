@@ -8,13 +8,13 @@ import Waterfall from './Waterfall';
 const PROMPT = 'Write a Python function that merges two sorted lists';
 
 // One real request makes the landing page demonstrate the product rather than
-// only quoting aggregate savings. The request also appears in the usage ledger.
+// only quoting aggregate savings. It is not written to the usage ledger (?log=false).
 export default function LiveRouteExample() {
   const [res, setRes] = useState<RouteRes | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    getJson<RouteRes>('/route', {
+    getJson<RouteRes>('/route?log=false', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ prompt: PROMPT, quality_retention: 0.9, max_ttft_s: 10 }),
