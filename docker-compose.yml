@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: eco
+      POSTGRES_PASSWORD: eco
+      POSTGRES_DB: ecoharness
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eco"]
+      interval: 3s
+      retries: 20
+    volumes: [dbdata:/var/lib/postgresql/data]
+
+  ml-service:
+    build: ./ml-service
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://eco:eco@db:5432/ecoharness
+      ML_SERVICE_URL: http://ml-service:8000
+      PORT: "3001"
+    ports: ["3001:3001"]
+    depends_on:
+      db: { condition: service_healthy }
+      ml-service: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports: ["3000:80"]
+    depends_on: [api]
+
+volumes:
+  dbdata:
