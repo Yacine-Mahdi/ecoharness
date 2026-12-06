@@ -42,7 +42,7 @@ Team **Résonance**
 
 ## Demo and slides
 - Demo video: [EcoHarness_demo.mp4](docs/demo/EcoHarness_demo.mp4) in this repo (2:33, 1080p, captions, no audio), also in the [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
-- Slides: **TODO: add link**
+- Slides: [EcoHarness_Resonance.pdf](docs/slides/EcoHarness_Resonance.pdf) (PowerPoint source: [EcoHarness_Resonance.pptx](docs/slides/EcoHarness_Resonance.pptx))
 
 Demo flow: landing page, then the Playground (type a coding prompt, see the detected task and length, the
 chosen route, the savings waterfall with the router overhead, and the same request priced on 9 popular models), then raise the quality floor from 0.90
