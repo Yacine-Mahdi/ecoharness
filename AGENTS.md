@@ -17,7 +17,7 @@ ml-service/            FastAPI, Python 3.12, uv
   ecoharness/context_gate.py  drops off-topic parts of an attached file (TF-IDF, no LLM)
   ecoharness/budget.py        org budgets: shadow-price pick over feasible Pareto routes + dual update (GAR-PD idea)
   ecoharness/evaluate.py      baselines (random feasible, GAR, oracle footprint) + PGR/APGR curve
-  app/main.py          /health, /route (optional `context` = file text), /graph, /summary
+  app/main.py          /health, /route (optional `context` = file text), /graph, /summary, /estimate, /estimate/options
   artifacts/           route_table.json, graph.json, comparison.csv, summary.csv (committed, prebuilt)
   build_artifacts.sh   rebuild artifacts from data/master_environmental_dataset.csv
   tests/               pytest
@@ -105,6 +105,14 @@ raw file, to the LLM. Limits: lexical matching misses synonyms (a prompt with no
 the file can drop a relevant file); threshold is untuned. Input-token savings are reported as tokens
 only: the dataset has no per-input-token energy, so do not convert them to Wh/gCO2e/mL without a cited
 source added to DATA_SOURCES.md. This is the brief's "context compression" stretch goal, kept minimal.
+
+## Footprint estimator (models not in the dataset)
+`POST /estimate` (ml-service, proxied by the api) loads `ecoharness/models/footprint_est.joblib`. Inputs: host
+(must be a dataset host; its CIF/PUE come from `artifacts/footprint_domain.json`), hardware, size, tokens/s,
+TTFT, output tokens. Output: estimate + band = +/- GroupKFold MAPE, and `outside_training_range` flags.
+Always label results as estimates. Never feed them into routing or savings: those use measured rows only.
+If you retrain (`python -m ecoharness.footprint_model artifacts/routes.parquet artifacts`), commit the
+joblib, `footprint_metrics.json` and `footprint_domain.json` together.
 
 ## Organisation budgets
 `POST /route` with `org_id`: the api reads the org's budget, shadow prices and this month's spend from the

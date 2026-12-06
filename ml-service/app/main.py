@@ -10,11 +10,14 @@ Endpoints:
 The router never calls an LLM. A request = keyword/TF-IDF signals + a dict lookup.
 """
 import csv
+import math
 import json
 import os
 import time
 from pathlib import Path
 
+import joblib
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
@@ -30,6 +33,12 @@ GRAPH = json.loads((ARTIFACTS / "graph.json").read_text())
 _ov_path = ARTIFACTS / "overhead.json"
 OVERHEAD = json.loads(_ov_path.read_text()) if _ov_path.exists() else None
 META, ROUTES = TABLE["meta"], TABLE["table"]
+
+# Footprint estimator for models NOT in the dataset (footprint_model.py, GroupKFold by model).
+_est_path = Path(__file__).parent.parent / "ecoharness" / "models" / "footprint_est.joblib"
+EST = joblib.load(_est_path) if _est_path.exists() else None
+EST_METRICS = json.loads((ARTIFACTS / "footprint_metrics.json").read_text()) if (ARTIFACTS / "footprint_metrics.json").exists() else None
+EST_DOMAIN = json.loads((ARTIFACTS / "footprint_domain.json").read_text()) if (ARTIFACTS / "footprint_domain.json").exists() else None
 
 app = FastAPI(title="EcoHarness ML service", version="0.1.0")
 
@@ -139,3 +148,62 @@ def evaluation():
         with open(ARTIFACTS / name) as fh:
             return list(csv.DictReader(fh))
     return {"baselines": rows("baselines.csv"), "pgr_curve": rows("pgr_curve.csv"), "apgr": rows("apgr.csv")}
+
+
+class EstimateRequest(BaseModel):
+    model_name: str = Field("Unlisted model", description="label only; not used by the estimator")
+    host: str = Field(..., description="a host from the dataset (its CIF/PUE come from the dataset)")
+    hardware: str = Field(..., description="hardware class, e.g. DGX H200/H100")
+    size: str = Field("Medium", description="Size category: Nano, Micro, Small, Medium, Large")
+    tokens_per_s: float = Field(..., gt=0, description="measured output speed, tokens/s")
+    ttft_s: float = Field(..., ge=0, description="measured time to first token, s")
+    output_tokens: float = Field(1000, gt=0, description="output length to estimate for")
+
+
+@app.get("/estimate/options")
+def estimate_options():
+    """Hosts, hardware, sizes and the trained input ranges, for the UI form."""
+    if EST is None or EST_DOMAIN is None:
+        raise HTTPException(503, "footprint estimator not built")
+    return {"domain": EST_DOMAIN, "metrics": EST_METRICS}
+
+
+@app.post("/estimate")
+def estimate(req: EstimateRequest):
+    """Estimate energy/carbon/water per query for a model that is not in the dataset.
+    An estimate from a model trained on the dataset, never a measurement. Uncertainty = the
+    GroupKFold MAPE on unseen models (footprint_metrics.json)."""
+    if EST is None or EST_DOMAIN is None:
+        raise HTTPException(503, "footprint estimator not built")
+    hosts = EST_DOMAIN["hosts"]
+    if req.host not in hosts:
+        raise HTTPException(422, f"unknown host {req.host!r}; use one of {sorted(hosts)} (CIF/PUE come from the dataset)")
+    if req.size not in EST_DOMAIN["sizes"]:
+        raise HTTPException(422, f"unknown size {req.size!r}; use one of {EST_DOMAIN['sizes']}")
+    known_hw = sorted({h for v in hosts.values() for h in v["hardware"]})
+    if req.hardware not in known_hw:
+        raise HTTPException(422, f"unknown hardware {req.hardware!r}; use one of {known_hw}")
+    from ecoharness.footprint_model import CAT, NUM
+    from ecoharness.router_core import SIZE_ORDER
+    h = hosts[req.host]
+    row = {"gen_time_s": req.output_tokens / req.tokens_per_s, "ttft_s": req.ttft_s,
+           "size_rank": SIZE_ORDER[req.size], "CIF": h["CIF"], "PUE": h["PUE"],
+           "Hardware": req.hardware, "Host": req.host}
+    x = pd.DataFrame([row])[NUM + CAT]
+    out = {}
+    for t, m in EST.items():
+        v = max(0.0, float(math.expm1(m.predict(x)[0])))
+        mape = EST_METRICS[t]["mape_mean"]
+        out[t] = {"estimate": v, "low": v * (1 - mape), "high": v * (1 + mape), "mape": mape,
+                  "r2": EST_METRICS[t]["r2_mean"]}
+    # Flag inputs outside what the estimator saw: trees do not extrapolate, they flatten.
+    r = EST_DOMAIN["ranges"]
+    vals = {"tokens": req.output_tokens, "tokens_per_s": req.tokens_per_s, "ttft_s": req.ttft_s,
+            "gen_time_s": row["gen_time_s"]}
+    outside = [k for k, v in vals.items() if not (r[k][0] <= v <= r[k][1])]
+    if req.hardware not in h["hardware"]:
+        outside.append(f"hardware {req.hardware} never seen on host {req.host}")
+    return {"model_name": req.model_name, "inputs": {**row, "output_tokens": req.output_tokens},
+            "estimates": out, "outside_training_range": outside,
+            "validation": "GroupKFold by model (5 folds, 51 models, no model in both train and test); band = +/- mean MAPE on unseen models",
+            "label": "estimate"}

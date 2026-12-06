@@ -1,0 +1,111 @@
+'use client';
+// Estimate the footprint of a model that is NOT in the dataset (POST /estimate).
+// A trained estimator (gradient-boosted trees, GroupKFold by model): every result is an estimate,
+// shown with its validation error on unseen models. The router never uses these numbers to decide.
+import { useEffect, useState } from 'react';
+import { fmt, getJson } from '../lib/api';
+import ApiError from './ApiError';
+
+type Domain = {
+  hosts: Record<string, { CIF: number; PUE: number; hardware: string[] }>;
+  sizes: string[];
+  ranges: Record<string, [number, number]>;
+};
+type Est = { estimate: number; low: number; high: number; mape: number; r2: number };
+type EstRes = { estimates: Record<'energy_wh' | 'carbon_g' | 'water_ml', Est>; outside_training_range: string[] };
+
+// Example inputs for a hypothetical unlisted model (user inputs, not dataset figures).
+const EXAMPLE = { model_name: 'Hypothetical mid-size model', host: 'Azure', hardware: 'DGX H200/H100', size: 'Medium', tokens_per_s: 100, ttft_s: 2, output_tokens: 1000 };
+
+export default function FootprintEstimator() {
+  const [dom, setDom] = useState<Domain | null>(null);
+  const [f, setF] = useState(EXAMPLE);
+  const [res, setRes] = useState<EstRes | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { getJson<{ domain: Domain }>('/estimate/options').then((o) => setDom(o.domain)).catch((e) => setErr(String(e))); }, []);
+
+  const run = async () => {
+    setBusy(true); setErr('');
+    try {
+      setRes(await getJson<EstRes>('/estimate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(f) }));
+    } catch (e) { setErr(String(e)); } finally { setBusy(false); }
+  };
+  const hw = dom ? dom.hosts[f.host]?.hardware ?? [] : [];
+  const num = (k: 'tokens_per_s' | 'ttft_s' | 'output_tokens', label: string) => (
+    <label className="field">{label}
+      <input type="number" style={{ marginTop: 6 }} value={f[k]} onChange={(e) => setF({ ...f, [k]: Number(e.target.value) })} />
+    </label>
+  );
+
+  return (
+    <div className="card" style={{ marginTop: 16 }}>
+      <h3>Estimate a model not in the dataset</h3>
+      <p className="small muted">
+        Enter a model&apos;s measured speed and latency and where it runs. A gradient-boosted estimator trained on the dataset&apos;s
+        routes predicts its footprint per query. Results are estimates, shown with the error measured on models the estimator never saw.
+      </p>
+      {err && <ApiError error={err} />}
+      {dom && (
+        <div className="grid grid-2">
+          <div>
+            <label className="field">Model name (label only)
+              <input type="text" style={{ marginTop: 6 }} value={f.model_name} onChange={(e) => setF({ ...f, model_name: e.target.value })} />
+            </label>
+            <div className="grid grid-2" style={{ gap: 12 }}>
+              <label className="field">Host
+                <select style={{ marginTop: 6 }} value={f.host} onChange={(e) => setF({ ...f, host: e.target.value, hardware: dom.hosts[e.target.value].hardware[0] })}>
+                  {Object.keys(dom.hosts).map((h) => <option key={h}>{h}</option>)}
+                </select>
+              </label>
+              <label className="field">Hardware
+                <select style={{ marginTop: 6 }} value={f.hardware} onChange={(e) => setF({ ...f, hardware: e.target.value })}>
+                  {hw.map((h) => <option key={h}>{h}</option>)}
+                </select>
+              </label>
+              <label className="field">Size category
+                <select style={{ marginTop: 6 }} value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })}>
+                  {dom.sizes.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </label>
+              {num('output_tokens', 'Output tokens')}
+              {num('tokens_per_s', 'Output speed (tokens/s)')}
+              {num('ttft_s', 'Time to first token (s)')}
+            </div>
+            <button className="btn btn-primary" onClick={run} disabled={busy}>{busy ? 'Estimating…' : 'Estimate footprint'}</button>
+          </div>
+          <div>
+            {!res && <p className="muted small">The form starts with example inputs for a hypothetical model. Press “Estimate footprint”.</p>}
+            {res && (
+              <>
+                <div className="table-wrap">
+                  <table className="t">
+                    <thead><tr><th>Per query (estimate)</th><th className="num">Estimate</th><th className="num">Likely range</th><th className="num">Error on unseen models</th></tr></thead>
+                    <tbody>
+                      {([['energy_wh', 'Energy', 'Wh', 2], ['carbon_g', 'Carbon', 'gCO2e', 2], ['water_ml', 'Water', 'mL', 1]] as const).map(([k, label, unit, d]) => (
+                        <tr key={k}>
+                          <td>{label} ({unit})</td><td className="num"><b>≈ {fmt(res.estimates[k].estimate, d)}</b></td>
+                          <td className="num">{fmt(res.estimates[k].low, d)} to {fmt(res.estimates[k].high, d)}</td>
+                          <td className="num">±{fmt(res.estimates[k].mape * 100, 0)}% (R² {fmt(res.estimates[k].r2, 2)})</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {res.outside_training_range.length > 0 && (
+                  <p className="error" style={{ marginTop: 12 }}>
+                    Outside what the estimator was trained on: {res.outside_training_range.join(', ')}. Trees do not extrapolate, so treat this estimate as unreliable.
+                  </p>
+                )}
+                <p className="tiny" style={{ marginTop: 12, marginBottom: 0 }}>
+                  Range = estimate ± mean absolute percentage error from GroupKFold by model (5 folds, 51 models, no model in both train and test).
+                  Host CIF and PUE come from the dataset. The router decides only on measured dataset rows, never on these estimates.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

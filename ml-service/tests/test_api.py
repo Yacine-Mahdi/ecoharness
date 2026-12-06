@@ -43,3 +43,27 @@ def test_mixed_file_keeps_only_relevant_part():
                                     "context": MATH_FILE + "\n\n" + bio}).json()
     g = r["context_gate"]
     assert g["decision"] == "filtered" and g["saved_pct"] > 50
+
+
+EXAMPLE = {"model_name": "Unlisted model", "host": "Azure", "hardware": "DGX H200/H100", "size": "Medium",
+           "tokens_per_s": 100, "ttft_s": 2.0, "output_tokens": 1000}
+
+
+def test_estimate_returns_band_from_groupkfold_metrics():
+    r = client.post("/estimate", json=EXAMPLE).json()
+    assert r["label"] == "estimate" and r["outside_training_range"] == []
+    for t in ("energy_wh", "carbon_g", "water_ml"):
+        e = r["estimates"][t]
+        assert 0 < e["low"] < e["estimate"] < e["high"] and 0 < e["mape"] < 1
+
+
+def test_estimate_slower_model_costs_more_energy():
+    fast = client.post("/estimate", json={**EXAMPLE, "tokens_per_s": 200}).json()["estimates"]["energy_wh"]["estimate"]
+    slow = client.post("/estimate", json={**EXAMPLE, "tokens_per_s": 30}).json()["estimates"]["energy_wh"]["estimate"]
+    assert slow > fast
+
+
+def test_estimate_flags_out_of_range_and_rejects_unknown_host():
+    r = client.post("/estimate", json={**EXAMPLE, "tokens_per_s": 5000}).json()
+    assert "tokens_per_s" in r["outside_training_range"]
+    assert client.post("/estimate", json={**EXAMPLE, "host": "Nowhere"}).status_code == 422

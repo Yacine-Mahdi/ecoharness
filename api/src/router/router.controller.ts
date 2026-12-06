@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { RouteRequestDto } from './route.dto';
+import { EstimateRequestDto, RouteRequestDto } from './route.dto';
 import { RouterService } from './router.service';
 
 @ApiTags('router')
@@ -28,6 +28,17 @@ export class RouterController {
   @Get('evaluation')
   evaluation() {
     return this.svc.evaluation();
+  }
+
+  // Footprint estimate for a model NOT in the dataset (trained estimator; an estimate, not a measurement)
+  @Get('estimate/options')
+  estimateOptions() {
+    return this.svc.estimateOptions();
+  }
+
+  @Post('estimate')
+  estimate(@Body() dto: EstimateRequestDto) {
+    return this.svc.estimate(dto);
   }
 
   @Get('health')
