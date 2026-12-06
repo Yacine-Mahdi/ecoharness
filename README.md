@@ -41,7 +41,7 @@ Team **Résonance**
 - Yacine MAHDI
 
 ## Demo and slides
-- Demo video: [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
+- Demo video: [EcoHarness_demo.mp4](docs/demo/EcoHarness_demo.mp4) in this repo (2:33, 1080p, captions, no audio), also in the [Google Drive folder](https://drive.google.com/drive/folders/1sIbE6y0NODBo4FS7skkVAZfmhH3tfhCQ?usp=sharing)
 - Slides: **TODO: add link**
 
 Demo flow: landing page, then the Playground (type a coding prompt, see the detected task and length, the
